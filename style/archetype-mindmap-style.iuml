@@ -1,0 +1,33 @@
+' Mindmap styles for openEHR archetypes.
+' Used by Planted Mindmaps, and by the diagrams that include this file.
+' License: CC0-1.0 (no conditions), so it can be copied into any diagram.
+'
+' Use in a diagram:   !include style/archetype-mindmap-style.iuml
+' Apply to a node:    ** Systolic <<quantity>>      (one style per node)
+'
+' The next lines are read by the editor (optional):
+'   ' set: <Name of this style set> | <short description>
+'   ' label: <class> = <Name> | <short description>
+'
+' set: openEHR archetypes | These styles follow the building blocks and data types of openEHR archetypes.
+' label: section = Section | Part of the archetype, such as Data, Protocol or Events
+' label: quantity = Quantity | Numeric value, usually with a unit
+' label: text = Text | Free text, and any type without its own style
+' label: coded_text = Coded Text | Value chosen from a list of codes
+' label: at_code = at-code | One entry of a list of codes
+' label: cluster = Cluster | Group of elements, slot for another archetype, or activity
+' label: event = Event | Point in time or interval of a measurement, or careflow step
+<style>
+mindmapDiagram {
+  node { BackgroundColor #FFFFFF; LineColor #888888; RoundCorner 8; FontSize 12; MaximumWidth 360 }
+  rootNode { BackgroundColor #2F4B7C; FontColor #FFFFFF; FontSize 16 }
+  arrow { LineColor #999999 }
+  .section { BackgroundColor #E3E3E3; FontSize 14 }
+  .quantity { BackgroundColor #DCEBFA }
+  .text { BackgroundColor #FFF4D6 }
+  .coded_text { BackgroundColor #D5EFD8 }
+  .at_code { BackgroundColor #FAFAFA; LineColor #CCCCCC; FontSize 11; RoundCorner 4 }
+  .cluster { BackgroundColor #FDE2E1 }
+  .event { BackgroundColor #E4DFF7 }
+}
+</style>

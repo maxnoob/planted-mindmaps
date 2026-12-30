@@ -1,0 +1,2781 @@
+<!DOCTYPE html>
+<!--
+  Planted Mindmaps
+  Copyright (C) 2026 Fabian Max Bürki (@maxnoob)
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This program is free software: you can redistribute it and/or modify it
+  under the terms of the GNU General Public License as published by the Free
+  Software Foundation, either version 3 of the License, or (at your option)
+  any later version.
+
+  This program is distributed in the hope that it will be useful, but WITHOUT
+  ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+  FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+  more details: https://www.gnu.org/licenses/
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planted Mindmaps</title>
+<script>try { const t = localStorage.getItem("planted-mindmaps/theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) { /* ignore */ }</script>
+<meta name="description" content="A visual editor for PlantUML mindmaps that runs in the browser.">
+<meta name="claude:search" content="A visual editor for PlantUML mindmaps that runs in the browser. You import PlantUML mindmap code, a FreeMind .mm file or an openEHR archetype (ADL), or start an empty map, add, edit, comment and drag nodes on a canvas, and export the result as PlantUML text, as .mm, or as a PNG or SVG image. It looks like a desktop mind-mapping app, with a toolbar, a canvas and a side panel for node properties and code.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#14171b);--panel:light-dark(#ffffff,#1c2026);--ink:light-dark(#1d2330,#e5e9ef);--mut:light-dark(#5d6677,#9aa4b2);--line:light-dark(#dde1e7,#2e343d);--acc:#2563eb;--acc-soft:light-dark(#e0eaff,#1d2a45);--node:light-dark(#f1f1f1,#2a2f37);--node-line:light-dark(#181818,#c9ced6);--edge:light-dark(#181818,#aab2bd);--danger:#c0392b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:0 10px;min-height:34px;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar h1{font-size:16px;margin:0 8px 0 0;font-weight:650;letter-spacing:-.01em}
+.bar .sub{font-size:12px;line-height:1.3;margin:0 8px 0 0;color:var(--mut);letter-spacing:.04em}
+.grp{display:flex;gap:4px;flex-wrap:wrap}
+#levels{align-items:center}
+#lvText{font-size:13px;color:var(--mut);min-width:142px;text-align:center;font-variant-numeric:tabular-nums}
+#bLess,#bMore{font-size:17px;min-width:34px;padding:0}
+</style>
+<header class="bar">
+  <div class="grp" style="align-items:center;flex-wrap:nowrap"><div><h1>Planted Mindmaps</h1><p class="sub">Edit PlantUML Mindmaps Visually</p></div><button id="bGithub" title="Source code, questions and ideas on GitHub" aria-label="GitHub"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor" style="display:block"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></button></div>
+  <div class="grp"><button id="bNew" title="Start an empty map">New</button><button id="bImport" class="primary" title="Read PlantUML code, a .mm file or an openEHR archetype">Import</button><button id="bExport" title="Get the map as code, as a file or as an image">Export</button></div>
+  <div class="grp"><button id="bUndo" title="Undo (Ctrl+Z)">Undo</button><button id="bRedo" title="Redo (Ctrl+Y)">Redo</button></div>
+  <div class="grp"><button id="bChild" title="Add child (Tab)">+ Child</button><button id="bSibling" title="Add sibling (Enter)">+ Sibling</button><button id="bDelete" title="Delete node (Del)">Delete</button><button id="bFold" title="Collapse this node, or show its next level (Space)">Collapse</button></div>
+  <div class="grp" id="levels" role="group" aria-label="Levels" title="Works on the selected branch. Click the background to work on the whole map."><button id="bLess" title="Hide the lowest level (Shift+↑)" aria-label="Hide the lowest level">−</button><span id="lvText" aria-live="polite"></span><button id="bMore" title="Show the next level (Shift+↓)" aria-label="Show the next level">+</button><button id="bAll" title="Show all levels">Expand all</button></div>
+  <div class="grp" style="margin-left:auto"><button id="bInfo" title="What this tool is, how to use it, licence">Info</button><button id="bTheme"></button></div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:62vh auto;overflow:auto}body{overflow:auto}}
+#canvas{position:relative;overflow:hidden;cursor:grab;touch-action:none;outline:none;background-image:radial-gradient(light-dark(#d9dde3,#262b33) 1px,transparent 1px);background-size:22px 22px}
+#canvas.panning{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#edges{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#edges path{fill:none;stroke:var(--edge);stroke-width:1.2}
+.node{position:absolute;width:max-content;padding:7px 12px;background:var(--node);border:1px solid var(--node-line);border-radius:6px;white-space:pre-wrap;max-width:340px;cursor:pointer;user-select:none;color:#111;font-size:13px;line-height:1.35;touch-action:none}
+.node:not([style*=background]){color:var(--ink)}
+.node.root{font-size:15px;padding:9px 16px}
+.node.boxless{background:none!important;border:0;border-bottom:1.5px solid var(--edge);border-radius:0;padding:4px 4px 3px;color:var(--ink)}
+.node.sel{box-shadow:0 0 0 3px var(--acc)}
+.node.drop-child{box-shadow:0 0 0 3px #16a34a}
+.node.dragging{opacity:.35}
+.node .cls{display:inline-block;margin-left:6px;font-size:10.5px;color:#555;background:#ffffffb0;border-radius:3px;padding:0 4px;vertical-align:1px}
+.node .badge{position:absolute;top:50%;transform:translateY(-50%);min-width:22px;height:20px;border-radius:10px;background:var(--acc);color:#fff;font-size:11px;line-height:20px;text-align:center;padding:0 5px}
+.ctl{position:absolute;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;background:var(--acc);border:0;color:#fff;font-size:17px;line-height:24px;text-align:center;box-shadow:0 1px 4px #0004;z-index:2}
+.dropline{position:absolute;height:3px;background:#16a34a;border-radius:2px;pointer-events:none;z-index:3}
+.ghost{position:fixed;pointer-events:none;opacity:.85;z-index:50;box-shadow:0 6px 18px #0003}
+.node.blank{color:#6b7280;font-style:italic}
+#pText.fresh{border-color:var(--acc)}
+#pText.fresh::placeholder{color:light-dark(#1d4ed8,#8ab4ff);opacity:1}
+#editor{position:absolute;z-index:5;font:inherit;font-size:13px;line-height:1.35;padding:6px 11px;border:2px solid var(--acc);border-radius:6px;resize:none;overflow:hidden;background:var(--panel);color:var(--ink);min-width:80px}
+@media(max-width:600px){#hint{display:none}}
+#zoombar{position:absolute;right:12px;bottom:10px;display:flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px;box-shadow:0 1px 4px #0001;z-index:4}
+#zoombar button{border:0;background:none;min-height:36px;min-width:36px;padding:0 6px;display:grid;place-items:center;border-radius:6px}
+#zoombar button:hover{background:var(--acc-soft)}
+#bZoomPct{font-variant-numeric:tabular-nums;min-width:58px!important;font-size:13px}
+#hint{max-width:calc(100% - 230px)!important}
+#hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mut);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px;pointer-events:none;max-width:calc(100% - 24px)}
+</style>
+<main>
+  <section id="canvas" tabindex="0" aria-label="Mindmap canvas. Use arrow keys to move between nodes.">
+    <div id="world"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div>
+    <div id="hint">Tab: child · Enter: sibling · F2 or double-click: edit · Del: delete · Space: collapse or show next level · Shift+↑/↓: fewer or more levels · drag a node onto another to move it · pinch or Ctrl+scroll: zoom · drag the background or scroll: move · orange dot: comment</div>
+    <div id="zoombar" role="toolbar" aria-label="Zoom">
+      <button id="bZoomOut" title="Zoom out (Ctrl −)" aria-label="Zoom out"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><path d="M7.5 10.5h6"/></svg></button>
+      <button id="bZoomPct" title="Reset to 100 % (click)" aria-label="Zoom level, click to reset to 100 percent">100 %</button>
+      <button id="bZoomIn" title="Zoom in (Ctrl +)" aria-label="Zoom in"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><path d="M7.5 10.5h6"/><path d="M10.5 7.5v6"/></svg></button>
+      <button id="bFit" title="Fit map to window (Ctrl 0)" aria-label="Fit map to window"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </section>
+
+<style>
+aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}
+@media(max-width:860px){aside{border-left:0;border-top:1px solid var(--line)}}
+.sec{margin:0;font-size:14px;border-bottom:1px solid var(--line);flex:none}
+.sec>summary{display:flex;align-items:center;gap:8px;padding:0 16px;min-height:44px;cursor:pointer;list-style:none;user-select:none}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::before{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none}
+.sec[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}
+.sec>summary:hover{background:var(--acc-soft)}
+.sec>summary:focus-visible{outline-offset:-2px}
+.sec>.body{padding:2px 16px 14px}
+.sec h2{font-size:13px;font-weight:650;margin:0;color:var(--mut)}
+label.f{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+input[type=text],textarea.in,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:14px}
+input[type=color]{width:40px;height:32px;padding:0 2px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.sw{width:22px;height:22px;min-height:0;padding:0;border-radius:4px;border:1px solid #0002}
+.sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
+.node .cm{position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:#d97706;border:2px solid var(--bg);cursor:pointer}
+.node .cm::after{content:"";position:absolute;left:3px;right:3px;top:3.5px;height:1.5px;background:#fff;box-shadow:0 3px 0 #fff}
+.node.root .cm{top:-8px;right:-4px}
+#cDot{width:9px;height:9px;border-radius:50%;background:#d97706}
+#pComment{min-height:90px;max-height:50vh;resize:vertical;line-height:1.4;font-size:13px}
+#mmOpts{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+#mmOpts [hidden]{display:none}
+#mmOpts .note{margin:2px 0 0 24px}
+body.mm .puml-only{display:none!important}
+#clsList{display:flex;flex-wrap:wrap;gap:6px}
+body.fixed .free-only,body:not(.fixed) .fixed-only{display:none!important}
+body.fixed #clsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.srow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 8px;min-height:32px;font-size:13px;white-space:normal}
+.srow i{width:16px;height:16px;border-radius:4px;border:1px solid #0003;flex:none}
+.srow span{flex:1;line-height:1.25}
+.srow em{font-style:normal;color:var(--mut);font-size:12px}
+.srow[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc)}
+.srow.foreign,.chip.foreign{border-style:dashed;border-color:#d97706}
+.node.foreign{outline:2px dashed #d97706;outline-offset:3px}
+#styText{width:100%;min-height:300px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;white-space:pre}
+#clsList:empty::before{content:"No styles used yet.";font-size:12px;color:var(--mut)}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 9px;border-radius:15px;font-size:12.5px}
+.chip i{width:12px;height:12px;border-radius:3px;border:1px solid #0003;flex:none}
+.chip small{color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);font-weight:600}
+#pText{min-height:60px;resize:vertical}
+#code{width:100%;min-height:260px;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical;white-space:pre;overflow:auto}
+.note{font-size:12px;color:var(--mut);margin:8px 0 0}
+.warn{color:#b45309}
+#keptBox{margin-top:10px;font-size:12px}
+#keptBox pre{max-height:160px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px;margin:6px 0}
+.seg button[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc)}
+</style>
+  <aside>
+    <details class="sec" data-sec="styles" id="sec-styles" open>
+      <summary><h2 id="hStyles">Style set</h2></summary>
+      <div class="body">
+      <select id="styleMode" aria-label="Style set">
+        <option value="standard">Standard styles for openEHR archetypes</option>
+        <option value="custom">Own style file</option>
+        <option value="none">Free styling (no style file)</option>
+      </select>
+      <p class="note" id="styleNote"></p>
+      <div class="row" style="margin-top:8px"><button id="bEditStyles" hidden>Edit own styles…</button><button id="bViewStyles" hidden>Show style file</button></div>
+      <p class="note warn" id="foreignNote" hidden></p>
+      <button id="bCleanForeign" hidden style="margin-top:6px">Remove styles that are not in the file</button>
+    </div></details>
+    <details class="sec" data-sec="node" id="sec-node" open>
+      <summary><h2 id="hProps">Selected node</h2></summary>
+      <div class="body">
+      <p class="note" id="noSel">Select a node on the canvas.</p>
+      <div id="propForm" hidden>
+        <label class="f" for="pText">Text <span style="font-weight:400">(Shift+Enter for a new line)</span></label>
+        <textarea id="pText" class="in" rows="3"></textarea>
+        <div class="free-only">
+          <label class="f">Colour</label>
+          <div class="row" id="swatches"></div>
+          <div class="row" style="margin-top:6px"><input type="color" id="pColorPick" aria-label="Pick colour"><input type="text" id="pColor" placeholder="#Orange or #FFBBCC" aria-label="Colour value" style="flex:1"><button id="pColorClear">Clear</button></div>
+        </div>
+        <label class="f" id="lClasses"></label>
+        <div id="clsList" role="group" aria-labelledby="lClasses"></div>
+        <div class="free-only">
+          <label class="f" for="pClass">Style class <span style="font-weight:400">(&lt;&lt;name&gt;&gt;; type a new one here)</span></label>
+          <input type="text" id="pClass" placeholder="e.g. green">
+          <div class="row" style="margin-top:10px"><label><input type="checkbox" id="pBoxless"> Boxless (text without frame)</label></div>
+        </div>
+        <div id="sideRow" hidden><label class="f">Side</label><div class="row seg"><button id="sLeft" aria-pressed="false">Left</button><button id="sRight" aria-pressed="false">Right</button></div></div>
+        <div class="row" style="margin-top:12px"><button id="pUp" title="Move up (Alt+↑)">Move up</button><button id="pDown" title="Move down (Alt+↓)">Move down</button></div>
+      </div>
+    </div></details>
+    <details class="sec" data-sec="comment" id="sec-comment" open>
+      <summary><h2 id="hComment">Comment</h2><span id="cDot" hidden title="This node has a comment"></span></summary>
+      <div class="body">
+      <p class="note" id="noSelC">Select a node on the canvas.</p>
+      <div id="commentForm" hidden>
+        <textarea id="pComment" class="in" rows="5" aria-labelledby="hComment" placeholder="Add a comment to this node"></textarea>
+        <p class="note" style="margin-top:4px">Saved in the code, not shown in the PlantUML image.</p>
+      </div>
+    </div></details>
+    <details class="sec" data-sec="code" id="sec-code" open>
+      <summary><h2 id="hCode">Generate Code</h2></summary>
+      <div class="body">
+      <div class="row"><select id="syntax" aria-label="Export format" style="flex:1">
+        <option value="indented">Indented list ( * / ␣* )</option>
+        <option value="orgmode">OrgMode ( * / ** / *** )</option>
+        <option value="arithmetic">Arithmetic ( + right / − left )</option>
+        <option value="mm">FreeMind / Freeplane file ( .mm )</option>
+      </select></div>
+      <label class="row" style="margin-top:8px;font-size:13px"><input type="checkbox" id="withComments" checked> Include comments</label>
+      <label class="row fixed-only puml-only" style="margin-top:4px;font-size:13px"><input type="checkbox" id="embedStyles"> Embed the styles instead of <code>!include</code></label>
+      <div class="row" style="margin-top:10px"><button id="bWrite" class="primary">Write to text box</button><button id="bSave">Save as .puml file</button></div>
+      <p class="note" id="exportNote">The text box is empty until you write the code.</p>
+      <textarea id="code" readonly spellcheck="false" aria-label="Exported code"></textarea>
+      <div class="row" style="margin-top:8px"><button id="bCopy">Copy code</button></div>
+      <details id="keptBox" hidden><summary id="keptSum"></summary><pre id="keptPre"></pre><button id="bDropKept">Remove these lines</button></details>
+    </div></details>
+    <details class="sec" data-sec="image" id="sec-image" open>
+      <summary><h2 id="hImage">Generate Image</h2></summary>
+      <div class="body">
+      <div class="row"><button id="bPng" title="For documents, slides and chat">Render PNG</button><button id="bSvg" title="Sharp at any size, for documentation and web pages">Render SVG</button></div>
+      <p class="note">Drawn by PlantUML in your browser. The first time, this downloads the engine (about 3 MB).</p>
+    </div></details>
+  </aside>
+</main>
+
+<style>
+#legal{margin-left:auto}
+#bAbout,#bFeedback{border:0;background:none;padding:0;min-height:0;font-size:12px;color:light-dark(#1d4ed8,#8ab4ff);text-decoration:underline}
+#dlgAbout{width:min(760px,94vw);line-height:1.5;padding:0;overflow:hidden}
+#dlgAbout[open]{display:flex;flex-direction:column;height:min(680px,90vh)}
+#dlgAbout header{padding:16px 20px 0;border-bottom:1px solid var(--line);flex:none}
+#dlgAbout .tabs{display:flex;gap:4px;margin-top:10px}
+#dlgAbout .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:0 12px;min-height:40px;color:var(--mut)}
+#dlgAbout .tabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-color:var(--acc)}
+#dlgAbout .pane{padding:14px 20px 22px;overflow:auto;flex:1;outline-offset:-3px}
+#dlgAbout .fb{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
+#dlgAbout .fb a{display:block;border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--ink);text-decoration:none;font-size:13px}
+#dlgAbout .fb a[href]:hover{border-color:var(--acc);background:var(--acc-soft)}
+#dlgAbout .fb b{display:block;font-size:14px;color:light-dark(#1d4ed8,#8ab4ff)}
+#dlgAbout .fb a:not([href]){opacity:.6}
+mark{background:#fde68a;color:#111;border-radius:3px;padding:0 4px}
+#dlgAbout .lead{font-size:16px;margin:0 0 6px}
+#dlgAbout ul,#dlgAbout ol{margin:4px 0;padding-left:20px}
+#dlgAbout li{margin:4px 0}
+#dlgAbout table{border-collapse:collapse;width:100%;font-size:13px;margin-top:4px}
+#dlgAbout td{border-top:1px solid var(--line);padding:6px 8px 6px 0;vertical-align:top}
+#dlgAbout td:last-child{white-space:nowrap;padding-right:0}
+#dlgAbout kbd{font:12px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+@media(max-width:600px){#dlgAbout td:last-child{white-space:normal}}
+#dlgAbout h3{font-size:14px;margin:18px 0 2px}
+#dlgAbout p{margin:4px 0}
+#dlgAbout a{color:light-dark(#1d4ed8,#8ab4ff)}
+#status{display:flex;flex-wrap:wrap;gap:4px 18px;padding:5px 14px;font-size:12px;color:var(--mut);background:var(--panel);border-top:1px solid var(--line)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:18px;width:min(720px,94vw);max-height:90vh}
+dialog::backdrop{background:#0006}
+dialog h2{margin:0 0 10px;font-size:17px}
+#impText{margin-top:6px;width:100%;min-height:300px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;white-space:pre}
+#prevOut{overflow:auto;max-height:70vh;background:#fff;border-radius:6px;padding:8px;color:#111;cursor:zoom-in}
+#prevOut.fit svg,#prevOut.fit img{max-width:100%;height:auto}
+#prevOut img{display:block}
+#dlgExport{width:min(520px,94vw);padding:0}
+#dlgExport header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+#expBody .sec:last-child{border-bottom:0}
+#prevOut.fit{cursor:zoom-in}#prevOut:not(.fit){cursor:zoom-out}
+#toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:9px 14px;border-radius:8px;font-size:13px;max-width:min(640px,92vw);opacity:0;pointer-events:none;transition:opacity .2s;z-index:100}
+#toast.on{opacity:1}
+</style>
+<footer id="status"><span id="stCount"></span><span id="stSaved"></span><span>Your map is stored only in this browser.</span><span id="legal">© 2026 Fabian Max Bürki (<a href="https://github.com/maxnoob" target="_blank" rel="noopener">@maxnoob</a>) · Free software under the GNU GPL v3, without warranty · <button id="bAbout">Licence</button> · <button id="bFeedback">Feedback</button></span></footer>
+
+<dialog id="dlgImport" aria-labelledby="hImp">
+  <h2 id="hImp">Import mindmap</h2>
+  <p class="note" style="margin-top:0">Paste the code or choose a file: PlantUML in any mindmap notation, a FreeMind / Freeplane file (.mm), or an openEHR archetype (.adl, or .mm from the CKM). The current map is replaced; Undo brings it back.</p>
+  <textarea id="impText" spellcheck="false" placeholder="@startmindmap&#10;* Root&#10;** Child&#10;@endmindmap" aria-label="Code to import"></textarea>
+  <div id="mmOpts" hidden>
+    <label class="row" id="adlRow" hidden>Language <select id="adlLang" style="width:auto"></select></label>
+    <label class="row" id="mmEhrRow"><input type="checkbox" id="mmEhr"> Read as openEHR archetype</label>
+    <p class="note" id="mmWhy"></p>
+    <label class="row" style="margin-top:6px"><input type="checkbox" id="mmComments" checked> Keep descriptions and other details as comments</label>
+    <p class="note">Licence and copyright lines are always kept.</p>
+  </div>
+  <div class="row" style="margin-top:10px;justify-content:space-between">
+    <label><input type="file" id="impFile" accept=".puml,.plantuml,.pu,.iuml,.txt,.wsd,.mm,.adl"></label>
+    <div class="row"><button id="impCancel">Cancel</button><button id="impGo" class="primary">Import</button></div>
+  </div>
+  <p class="note warn" id="impErr" hidden></p>
+</dialog>
+
+<dialog id="dlgUnsaved" aria-labelledby="hUn" style="max-width:520px">
+  <h2 id="hUn">Import a new map?</h2>
+  <p id="unText"></p>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="unCancel">Cancel</button><button id="unExport">Export the code first</button><button id="unGo" class="primary">Import a new map</button></div>
+</dialog>
+<dialog id="dlgStyles" aria-labelledby="hSty">
+  <h2 id="hSty">Own style file</h2>
+  <p class="note" style="margin-top:0">Paste the content of a PlantUML style file (.iuml) or choose a file. Each style class is a block such as <code>.green { BackgroundColor #C8F0C8 }</code> inside <code>&lt;style&gt;</code>. Optional readable names: <code>' label: green = Green | Short description</code>.</p>
+  <textarea id="styText" spellcheck="false" aria-label="Style file content" placeholder="&lt;style&gt;&#10;mindmapDiagram {&#10;  .green { BackgroundColor #C8F0C8 }&#10;}&#10;&lt;/style&gt;"></textarea>
+  <div class="row" style="margin-top:10px"><label for="styName" style="font-size:13px">File name used in <code>!include</code></label><input type="text" id="styName" value="my-mindmap-style.iuml" style="flex:1;min-width:180px"></div>
+  <div class="row" style="margin-top:10px;justify-content:space-between">
+    <label><input type="file" id="styFile" accept=".iuml,.puml,.plantuml,.txt"></label>
+    <div class="row"><button id="styCancel">Cancel</button><button id="styGo" class="primary">Use these styles</button></div>
+  </div>
+  <p class="note warn" id="styErr" hidden></p>
+</dialog>
+
+<dialog id="dlgView" aria-labelledby="hView">
+  <div class="row" style="justify-content:space-between"><h2 id="hView" style="margin:0">Style file</h2><button id="viewClose">Close</button></div>
+  <pre id="viewPre" style="max-height:70vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:12.5px"></pre>
+</dialog>
+
+<dialog id="dlgExport" aria-labelledby="hExp">
+  <header><h2 id="hExp" style="margin:0">Export</h2><button id="expClose">Close</button></header>
+  <div id="expBody"></div>
+</dialog>
+
+<dialog id="dlgPreview" aria-labelledby="hPrev">
+  <div class="row" style="justify-content:space-between"><h2 id="hPrev" style="margin:0">PlantUML image</h2><button id="prevClose">Close</button></div>
+  <p class="note" id="prevNote" role="status">Loading the PlantUML engine…</p>
+  <div class="row" style="margin-bottom:8px"><button id="prevSave" class="primary" disabled>Save PNG</button><button id="prevCopy" disabled>Copy PNG</button><span class="note" id="prevMsg" role="status" style="margin:0"></span></div>
+  <div id="prevOut" class="fit" title="Click to switch between fit and actual size"></div>
+</dialog>
+<dialog id="dlgAbout" aria-labelledby="hAbout">
+  <header>
+    <div class="row" style="justify-content:space-between"><h2 id="hAbout" style="margin:0">Planted Mindmaps</h2><button id="aboutClose">Close</button></div>
+    <div class="tabs" role="tablist" aria-label="Information"><button role="tab" id="tab-about" aria-controls="pane-about">About</button><button role="tab" id="tab-use" aria-controls="pane-use">How to use</button><button role="tab" id="tab-licence" aria-controls="pane-licence">Licence</button><button role="tab" id="tab-feedback" aria-controls="pane-feedback">Feedback</button></div>
+  </header>
+  <div class="pane" role="tabpanel" id="pane-about" aria-labelledby="tab-about" tabindex="0">
+  <p class="lead">Draw a mindmap visually and generate PlantUML code for it.</p>
+  <p>This is a visual editor for <a href="https://plantuml.com/mindmap-diagram" target="_blank" rel="noopener">PlantUML mindmaps</a>. It runs entirely in your browser.</p>
+  <h3>Why it exists</h3>
+  <p>This project was created for the lack of visual editors for PlantUML mindmaps. It lets you work visually and generate the code from your mindmaps. PlantUML is a widely used tool for drawing diagrams with code mostly for software development. Since its simple code, it can be easily stored and versioned. This makes it a great tool to be used in software implementation guides for specifications like FHIR and openEHR. The visualization of attributes of those specifications is often done with mindmaps.</p>
+  <p>For the purpose of working specifically with openEHR the editor has some distinct features, like the handling of files in the adl (archetype definition language) format.
+  <p>Nevertheless this editor is designed to work generally with PlantUML mindmaps.</p>
+  <h3>What it can do</h3>
+  <ul>
+    <li><b>Edit visually:</b> add, rename, move and delete nodes, and add comments to them.</li>
+    <li><b>Read and write PlantUML</b> in every mindmap notation. Lines the editor does not use, such as titles, are kept.</li>
+    <li><b>Read and write FreeMind and Freeplane files</b> (<code>.mm</code>).</li>
+    <li><b>Read openEHR archetypes</b> (<code>.adl</code>).</li>
+    <li><b>Keep one look:</b> a shared style file defines how nodes look, so all your maps match.</li>
+    <li><b>Explore big maps</b> level by level.</li>
+    <li><b>Create the real PlantUML image</b> and save it as PNG or SVG.</li>
+  </ul>
+  <h3>For openEHR</h3>
+  <p>Open an archetype file (ADL 1.4) and see it as a mindmap, in any language it contains. It can be your own draft or an archetype from the Clinical Knowledge Manager (CKM). The mindmaps you download from the CKM (<code>.mm</code>) work too. Data type, cardinality and units appear in the nodes, at-codes become nodes of their own, and descriptions become comments. The standard styles are made for these archetypes.</p>
+  <h3>Your data</h3>
+  <p>Your map is saved automatically, only in this browser, and is never sent anywhere. Clearing your browser data deletes it, so export maps that you want to keep. <i>Render PNG</i> and <i>Render SVG</i> download the PlantUML engine once (about 3 MB), but draw the image on your computer.</p>
+  <h3>What it does not do</h3>
+  <ul>
+    <li>PlantUML arranges the nodes itself, so they cannot be placed freely.</li>
+    <li>Several people cannot edit the same map at the same time.</li>
+    <li>Changes to an openEHR mindmap do not change the archetype, and the editor cannot write ADL. A mindmap does not hold everything an archetype needs.</li>
+  </ul>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-use" aria-labelledby="tab-use" tabindex="0" hidden>
+  <h3 style="margin-top:0">In three steps</h3>
+  <ol>
+    <li><b>Start:</b> press <i>New</i>, or <i>Import</i> to paste code or open a file. You can also drop a file on the window.</li>
+    <li><b>Edit:</b> click a node to select it. Its text, style and comment are in the panel on the right. After <i>+ Child</i> or <i>+ Sibling</i>, just type the new node's name.</li>
+    <li><b>Export:</b> press <i>Export</i>, then write the code to the text box, save it as a file, or render an image. The side panel has the same options.</li>
+  </ol>
+  <h3>Mouse and keyboard</h3>
+  <table>
+    <tr><td>Select a node</td><td>click, or arrow keys</td></tr>
+    <tr><td>Add a child / a sibling</td><td><kbd>Tab</kbd> / <kbd>Enter</kbd></td></tr>
+    <tr><td>Edit the text</td><td>double-click, or <kbd>F2</kbd></td></tr>
+    <tr><td>New line while editing</td><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td></tr>
+    <tr><td>Delete a node and everything below it</td><td><kbd>Del</kbd></td></tr>
+    <tr><td>Move a node</td><td>drag it onto another node</td></tr>
+    <tr><td>Move a node up or down</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></td></tr>
+    <tr><td>Collapse a node, or show its next level</td><td><kbd>Space</kbd></td></tr>
+    <tr><td>Show fewer or more levels</td><td><kbd>Shift</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></td></tr>
+    <tr><td>Undo / redo</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td></tr>
+    <tr><td>Move the map</td><td>drag the background, or scroll</td></tr>
+    <tr><td>Zoom</td><td><kbd>Ctrl</kbd>+scroll, or <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>−</kbd></td></tr>
+    <tr><td>Fit the map to the window</td><td><kbd>Ctrl</kbd>+<kbd>0</kbd></td></tr>
+  </table>
+  <p class="note">On a Mac, use <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd>.</p>
+  <h3>Levels</h3>
+  <p>The <b>−</b> and <b>+</b> buttons work on the selected branch. Click the background to use them on the whole map. Collapsed nodes are still part of the exported code.</p>
+  <h3>Comments</h3>
+  <p>An orange dot marks a node with a comment. Comments are saved in the code, but PlantUML does not show them in the image. Untick <i>Include comments</i> to export without them.</p>
+  <h3>Style sets</h3>
+  <p><b>Standard styles</b> and <b>Own style file</b> give each node one fixed style, and the code refers to the style file with <code>!include</code>. Keep that file next to your diagrams (for the standard styles: the whole <code>style</code> folder), or tick <i>Embed the styles</i>. With <b>Free styling</b>, each node has its own colour or a style of the map; the styles in use are copied into the code, so the map keeps its look.</p>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-feedback" aria-labelledby="tab-feedback" tabindex="0" hidden>
+  <p class="lead">Say how you use this editor, what you like and what is missing.</p>
+  <div class="fb">
+    <a data-gh=""><b>Give it a star</b>If it is useful to you. It also helps others to find it.</a>
+    <a data-gh="/discussions/new?category=general"><b>Tell me what you think</b>Praise, criticism or a question</a>
+    <a data-gh="/discussions/new?category=ideas"><b>Suggest an idea</b>What would make your work easier?</a>
+    <a data-gh="/issues/new"><b>Report a problem</b>Something is wrong or does not open</a>
+  </div>
+  <p id="fbNone" class="note warn" hidden>The GitHub links work once the editor is on GitHub Pages.</p>
+  <p class="note">Posts on GitHub are public, so please do not include patient data or anything confidential. You need a free GitHub account to write there. The editor itself sends nothing.</p>
+  <h3>Reporting a problem</h3>
+  <p>It helps most if you write what you did, what you expected and what happened instead. If an import goes wrong, add the file or the code, if it may be public.</p>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-licence" aria-labelledby="tab-licence" tabindex="0" hidden>
+  <p>Copyright © 2026 Fabian Max Bürki (<a href="https://github.com/maxnoob" target="_blank" rel="noopener">@maxnoob</a>)</p>
+  <h3>Licence</h3>
+  <p>This is free software: you may use, share and change it under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU General Public License</a>, version 3 or any later version. If you pass on the editor or a changed version, it must stay under this licence and its source code must be available.</p>
+  <p>It comes without any warranty, to the extent permitted by law.</p>
+  <p id="srcRow" hidden><b>Source code:</b> <a id="srcLink" target="_blank" rel="noopener"></a></p>
+  <h3>Your maps are yours</h3>
+  <p>The licence covers the editor, not the mindmaps and code you make with it.</p>
+  <h3>Other parts</h3>
+  <p><b>Standard styles</b> (<code>style/archetype-mindmap-style.iuml</code>): <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>, free to use without conditions.</p>
+  <p><b>PlantUML engine:</b> <a href="https://www.npmjs.com/package/@plantuml/core" target="_blank" rel="noopener">@plantuml/core</a>, © Arnaud Roques, MIT licence. It is loaded from cdn.jsdelivr.net only when you use <i>Render PNG</i> or <i>Render SVG</i>.</p>
+  <p class="note">This project is not affiliated with PlantUML or the openEHR Foundation. Archetypes from the openEHR CKM have their own licence, which the import keeps.</p>
+  </div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>/*
+ * mindmap-core.js — parse and generate PlantUML mindmaps.
+ *
+ * Supported input (all node notations of PlantUML, also mixed):
+ *   - OrgMode markers           * root / ** child / *** grandchild
+ *   - Arithmetic markers        + root / ++ right child / -- left child
+ *   - Markdown indented list    * root / ␣* child / ␣␣* grandchild
+ *   - Markdown headings         # root / ## child
+ *   - Multiline nodes           **:line one
+ *                               line two;
+ *   - Inline colour             **[#Orange] text
+ *   - Boxless nodes             **_ text
+ *   - Style classes             ** text <<myClass>>
+ *   - "left side" / "right side"
+ *   - Comments: ' lines (or /' … '/ blocks) belong to the next node. Of the ' lines before
+ *     the root, only those directly above it do. Comments after the last node belong to the root.
+ * Lines that are not nodes (title, <style>, skinparam, !include, legend,
+ * direction, …) are kept verbatim and written back on export.
+ *
+ * Output: indented list, OrgMode or arithmetic notation.
+ */
+(function (global) {
+  "use strict";
+
+  let seq = 0;
+  const newId = () => "n" + Date.now().toString(36) + (seq++).toString(36);
+
+  function makeNode(text, extra) {
+    return Object.assign({
+      id: newId(), text: text || "", comment: "", color: "", classes: [], boxless: false,
+      side: "", collapsed: false, children: []
+    }, extra || {});
+  }
+
+  // ---------------------------------------------------------------- parsing
+
+  const BLOCKS = [ // [start regex, end regex]
+    [/^\s*<style>/i, /<\/style>\s*$/i],
+    [/^\s*skinparam\b[^{]*\{\s*$/i, /^\s*\}\s*$/],
+    [/^\s*legend\b/i, /^\s*end\s*legend\s*$/i],
+    [/^\s*title\s*$/i, /^\s*end\s*title\s*$/i],
+    [/^\s*header\s*$/i, /^\s*end\s*header\s*$/i],
+    [/^\s*footer\s*$/i, /^\s*end\s*footer\s*$/i],
+    [/^\s*caption\s*$/i, /^\s*end\s*caption\s*$/i],
+    [/^\s*\/'/, /'\/\s*$/],
+  ];
+
+  const NODE_RE = /^(\s*)(\*+|\++|-+|#+)(\[[^\]]*\])?(_)?(?=\s|:|$)(\s*)(.*)$/;
+  const STEREO_RE = /((?:\s*<<[^<>]+>>)+)\s*$/;
+
+  function splitStereo(s) {
+    const m = s.match(STEREO_RE);
+    if (!m) return [s, []];
+    const classes = [...m[1].matchAll(/<<([^<>]+)>>/g)].map(x => x[1].trim());
+    return [s.slice(0, m.index), classes];
+  }
+
+  function decodeText(s) {
+    s = s.replace(/^[ \t]+|[ \t]+$/g, "");
+    s = s.replace(/^~([\[_])/, "$1");          // "~[" and "~_" are escapes in PlantUML
+    return s.replace(/\\n/g, "\n").replace(/[ \t]+$/gm, "");
+  }
+
+  function indentWidth(ws) {
+    let w = 0;
+    for (const ch of ws) w += ch === "\t" ? 4 : 1;
+    return w;
+  }
+
+  function parse(src) {
+    const warnings = [];
+    let lines = String(src || "").replace(/\r\n?/g, "\n").split("\n");
+
+    const start = lines.findIndex(l => /^\s*@start(mindmap|uml)\b/i.test(l));
+    if (start >= 0) {
+      const end = lines.findIndex((l, i) => i > start && /^\s*@end(mindmap|uml)\b/i.test(l));
+      lines = lines.slice(start + 1, end >= 0 ? end : undefined);
+    }
+
+    const header = [], footer = [];
+    let root = null, side = "right", syntax = "";
+    const depthStack = [];   // depthStack[d-1] = last node at depth d
+    const indentStack = [];  // widths for indented "* " syntax
+    let pending = [];        // comment lines waiting for the node they belong to
+    const joinComment = (arr) => trimBlank(arr).join("\n");
+
+    const keep = (line) => (root ? footer : header).push(line);
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+
+      // blocks are kept verbatim, except /' … '/ comments after the root, which belong to a node
+      const blk = BLOCKS.find(([s]) => s.test(line));
+      if (blk) {
+        const buf = [line];
+        if (!blk[1].test(line) || blk[0].source === blk[1].source) {
+          while (i + 1 < lines.length) {
+            buf.push(lines[++i]);
+            if (blk[1].test(lines[i])) break;
+          }
+        }
+        if (root && /^\s*\/'/.test(line))
+          pending.push(...buf.join("\n").replace(/^\s*\/'/, "").replace(/'\/\s*$/, "").split("\n").map(decodeComment));
+        else buf.forEach(keep);
+        continue;
+      }
+      if (/^\s*$/.test(line)) { if (!root) header.push(line); continue; }
+      if (/^\s*'/.test(line)) { if (root) pending.push(decodeComment(line.replace(/^\s*'/, ""))); else keep(line); continue; }
+      if (/^\s*left\s+side\s*$/i.test(line)) { side = "left"; continue; }
+      if (/^\s*right\s+side\s*$/i.test(line)) { side = "right"; continue; }
+
+      const m = line.match(NODE_RE);
+      if (!m) { keep(line); continue; }
+
+      let [, ws, marker, colorRaw, boxless, gap, rest] = m;
+      const kind = marker[0];
+
+      // depth
+      let depth;
+      if (kind === "*" && marker.length === 1) {
+        const w = indentWidth(ws);
+        while (indentStack.length && indentStack[indentStack.length - 1] > w) indentStack.pop();
+        if (!indentStack.length || indentStack[indentStack.length - 1] < w) indentStack.push(w);
+        depth = indentStack.length;
+        if (depth > 1) syntax = syntax || "indented";
+      } else {
+        depth = marker.length;
+        if (kind === "+" || kind === "-") syntax = syntax || "arithmetic";
+        else if (kind === "#") syntax = syntax || "headings";
+        else syntax = syntax || "orgmode";
+      }
+
+      // multiline :...;
+      let text = rest, classes = [];
+      const [restNoStereo] = splitStereo(rest);
+      if (!gap && rest.startsWith(":") && /;\s*$/.test(restNoStereo)) {
+        // ":text;" on one line is not a multiline node: PlantUML shows it literally
+        [text, classes] = splitStereo(rest);
+      } else if (!gap && rest.startsWith(":")) {   // ":" must follow the marker directly
+        let buf = rest.slice(1);
+        let closed = /;\s*(<<[^<>]+>>\s*)*$/.test(buf);
+        while (!closed && i + 1 < lines.length) {
+          buf += "\n" + lines[++i];
+          closed = /;\s*(<<[^<>]+>>\s*)*$/.test(lines[i]);
+        }
+        if (!closed) warnings.push("A multiline node (starting with ':') was not closed with ';'.");
+        [buf, classes] = splitStereo(buf);
+        text = buf.replace(/;\s*$/, "");
+      } else {
+        [text, classes] = splitStereo(rest);
+      }
+
+      const node = makeNode(decodeText(text), {
+        color: colorRaw ? colorRaw.slice(1, -1).trim() : "",
+        classes, boxless: !!boxless,
+        comment: joinComment(pending),
+      });
+      pending = [];
+
+      if (depth === 1) {
+        if (!root) {
+          root = node; depthStack.length = 0; depthStack[0] = root;
+          const own = [];     // comment lines directly above the root belong to it
+          while (header.length && /^\s*'/.test(header[header.length - 1])) own.unshift(decodeComment(header.pop().replace(/^\s*'/, "")));
+          root.comment = joinComment(own);
+          continue;
+        }
+        warnings.push(`A second root node ("${node.text.slice(0, 30)}") was attached under the first root.`);
+        depth = 2;
+      }
+      if (!root) { // file starts below depth 1
+        root = makeNode("Root");
+        depthStack[0] = root;
+        warnings.push("The map did not start with a root node; an empty root was added.");
+      }
+      let parent = depthStack[depth - 2];
+      if (!parent) {
+        parent = depthStack.filter(Boolean).pop();
+        warnings.push(`"${node.text.slice(0, 30)}" skipped a level and was attached to the nearest node above.`);
+        depth = depthStack.filter(Boolean).length + 1;
+      }
+      if (depth === 2) {
+        node.side = kind === "-" ? "left" : kind === "+" ? "right" : side;
+      }
+      parent.children.push(node);
+      depthStack[depth - 1] = node;
+      depthStack.length = depth;
+    }
+
+    if (!root) root = makeNode("Central topic");
+    if (pending.length) root.comment = [root.comment, joinComment(pending)].filter(Boolean).join("\n\n");
+    return { root, header: trimBlank(header), footer: trimBlank(footer),
+             syntax: syntax || "orgmode", warnings };
+  }
+
+  // "' text": one space after the quote is not part of the text
+  function decodeComment(s) { return s.replace(/^ /, "").replace(/\u200B$/, "").replace(/\s+$/, ""); }
+
+  function trimBlank(arr) {
+    let a = 0, b = arr.length;
+    while (a < b && !arr[a].trim()) a++;
+    while (b > a && !arr[b - 1].trim()) b--;
+    return arr.slice(a, b);
+  }
+
+  // ------------------------------------------------------------- generating
+
+  // A space always separates marker and text on export, so a text that starts
+  // with ":", "[" or "_" is read literally by PlantUML and needs no escaping.
+  function encodeText(t) {
+    const s = String(t || "").replace(/\r/g, "").split("\n").map(x => x.trim()).join("\\n");
+    return s.trim() ? s : "<U+00A0>";      // PlantUML needs some text
+  }
+
+  function nodeLine(marker, n, sep) {
+    const color = n.color ? `[${n.color.startsWith("#") ? n.color : "#" + n.color}]` : "";
+    const cls = (n.classes || []).filter(Boolean).map(c => ` <<${c}>>`).join("");
+    return `${marker}${color}${n.boxless ? "_" : ""}${sep}${encodeText(n.text)}${cls}`;
+  }
+
+  function commentLines(text, pad) {
+    // a trailing backslash would make PlantUML join the next line, so it gets an invisible character
+    return trimBlank(String(text || "").split("\n")).map(l => {
+      l = l.replace(/\s+$/, "");
+      return pad + (l ? "' " + l : "'") + (l.endsWith("\\") ? "\u200B" : "");
+    });
+  }
+  // lines that state a licence or copyright stay even when comments are left out
+  function licenceLines(text) {
+    return String(text || "").split("\n").filter(l => /licen[cs]|copyright|\u00a9/i.test(l)).join("\n");
+  }
+
+  function generate(doc, opts) {
+    const o = Object.assign({ syntax: "indented", indent: "  ", comments: true }, opts || {});
+    const commentOf = (n) => (o.comments ? n.comment || "" : licenceLines(n.comment));
+    const out = ["@startmindmap", ...(doc.header || [])];
+    if (doc.header && doc.header.length) out.push("");
+    const root = doc.root;
+    const right = root.children.filter(c => c.side !== "left");
+    const left = root.children.filter(c => c.side === "left");
+
+    const marker = (depth, sign) => {
+      if (o.syntax === "arithmetic") return sign.repeat(depth);
+      if (o.syntax === "orgmode") return "*".repeat(depth);
+      return o.indent.repeat(depth - 1) + "*";
+    };
+    const emit = (n, depth, sign) => {
+      out.push(...commentLines(commentOf(n), marker(depth, sign).match(/^ */)[0]));
+      out.push(nodeLine(marker(depth, sign), n, " "));
+      n.children.forEach(c => emit(c, depth + 1, sign));
+    };
+
+    // a short root comment goes above the root, a long one below the map to keep the code readable
+    const rootComment = commentLines(commentOf(root), "");
+    if (rootComment.length <= 5) {
+      if (rootComment.length && doc.header && doc.header.length === 0) out.push("");
+      out.push(...rootComment);
+    }
+    out.push(nodeLine(marker(1, "+"), root, " "));
+    right.forEach(c => emit(c, 2, "+"));
+    if (left.length) {
+      if (o.syntax !== "arithmetic") out.push("left side");
+      left.forEach(c => emit(c, 2, "-"));
+    }
+    if (doc.footer && doc.footer.length) out.push("", ...doc.footer);
+    if (rootComment.length > 5) out.push("", ...rootComment);
+    out.push("@endmindmap");
+    return out.join("\n") + "\n";
+  }
+
+  // ---------------------------------------------------------------- helpers
+
+  function strip(n) { // content without ids and collapsing, to compare maps
+    return { t: n.text, n: n.comment || "", c: n.color.replace(/^#/, "").toLowerCase(), k: n.classes.join(","),
+             b: n.boxless, s: n.side, ch: n.children.map(strip) };
+  }
+
+  function countNodes(n) { return 1 + n.children.reduce((a, c) => a + countNodes(c), 0); }
+
+  const api = { parse, generate, makeNode, strip, countNodes, licenceLines };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else global.MindmapCore = api;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>/*
+ * mindmap-mm.js — read and write FreeMind / Freeplane .mm files.
+ *
+ * Files from the openEHR Clinical Knowledge Manager (CKM) can be read as openEHR archetypes:
+ * data type, cardinality (careflow steps: state) and units go into the node text, at-codes become
+ * child nodes, and the full details become the comment of the node. What fits into a slot, the
+ * allowed names and the types of a choice are also shown in the text. Header and Attribution become
+ * the comment of the central topic. Writing reverses this.
+ */
+(function (global) {
+  "use strict";
+  const C = typeof module !== "undefined" && module.exports ? require("./mindmap-core.js") : global.MindmapCore;
+
+  // ------------------------------------------------------------------ text
+  const NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", deg: "\u00b0", copy: "\u00a9", reg: "\u00ae",
+    auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß", eacute: "é", egrave: "è", agrave: "à",
+    ndash: "–", mdash: "—", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", bull: "•", micro: "µ", plusmn: "±", le: "≤", ge: "≥" };
+  function decodeEntities(s) {
+    return s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {
+      if (e[0] === "#") {
+        const c = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+        return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : m;
+      }
+      return Object.prototype.hasOwnProperty.call(NAMED, e) ? NAMED[e] : m;
+    });
+  }
+  function tidy(s) {
+    return s.replace(/\u00a0/g, " ").split("\n").map(l => l.replace(/[ \t\r\f]+/g, " ").trim()).join("\n")
+      .replace(/\n{3,}/g, "\n\n").trim();
+  }
+  const unescapeTwice = (s) => s.replace(/&amp;(quot|apos|amp|lt|gt|nbsp|#\d+);/g, "&$1;");   // the CKM escapes some characters twice
+  // keepBreaks: line breaks in the source are meaningful (CKM), otherwise only tags break lines
+  function htmlToText(h, keepBreaks) {
+    if (keepBreaks) h = unescapeTwice(h);
+    let s = h.replace(/<\!--[\s\S]*?--\>/g, "").replace(/<head[\s\S]*?<\/head>/gi, "").replace(/<(style|script)[\s\S]*?<\/\1>/gi, "");
+    if (!keepBreaks) s = s.replace(/\s*\n\s*/g, " ");
+    s = s.replace(/<img\b[^>]*?\balt=(?:'([^']*)'|"([^"]*)")[^>]*>/gi, (m, a, b) => { const t = (a || b || "").trim(); return t ? t + " " : ""; });
+    s = s.replace(/<a\b[^>]*?\bhref=(?:'([^']*)'|"([^"]*)")[^>]*>([\s\S]*?)<\/a>/gi, (m, a, b, t) => {
+      const url = a || b || ""; return url && !t.includes(url) ? `${t} (${url})` : t;
+    });
+    s = s.replace(/<div class="oi-tooltip">([\s\S]*?)<\/div>/gi, "$1");
+    s = s.replace(/<li\b[^>]*>/gi, "\n- ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|ul|ol|tr|h\d)>/gi, "\n").replace(/<\/t[dh]>/gi, " ");
+    s = s.replace(/<\/?[a-z][^<>]*>/gi, "");
+    return tidy(decodeEntities(s));
+  }
+
+  // ------------------------------------------------------------ tolerant XML
+  // CKM files contain unescaped "<" and '"' inside attributes, which browsers' XML parsers reject.
+  // A quote ends the TEXT attribute only if the tag goes on or ends after it, and if it is not inside HTML markup.
+  function escapeQuotes(src) {
+    const start = /<node\b[^<>]*?\sTEXT="/g;
+    let out = "", at = 0, m;
+    while ((m = start.exec(src))) {
+      const from = m.index + m[0].length, first = src.indexOf('"', from);
+      let limit = src.indexOf("<node", from); if (limit < 0) limit = src.length;
+      let end = first;
+      for (let q = first; q >= 0 && q < limit; q = src.indexOf('"', q + 1)) {
+        if (!/<[a-z][^<>]*$/i.test(src.slice(from, q)) && /^(?:\s+[\w:-]+\s*=\s*["']|\s*\/?>\s*(?:<|$))/.test(src.slice(q + 1, q + 200))) { end = q; break; }
+      }
+      if (end < 0) break;
+      if (end > first) { out += src.slice(at, from) + src.slice(from, end).replace(/"/g, "&quot;"); at = end; }
+      start.lastIndex = end;
+    }
+    return out + src.slice(at);
+  }
+  function parseXml(src) {
+    src = escapeQuotes(src);
+    const rootEl = { name: "#doc", attrs: {}, kids: [] }, stack = [rootEl];
+    const re = /<\!--[\s\S]*?--\>|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<!DOCTYPE[^>]*>|<\/([\w:-]+)\s*>|<([\w:-]+)((?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
+    let m;
+    while ((m = re.exec(src))) {
+      if (m[1]) {
+        for (let i = stack.length - 1; i > 0; i--) if (stack[i].name === m[1]) { stack.length = i; break; }
+      } else if (m[2]) {
+        const el = { name: m[2], attrs: {}, kids: [] };
+        for (const a of (m[3] || "").matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) el.attrs[a[1].toUpperCase()] = a[2] !== undefined ? a[2] : a[3];
+        stack[stack.length - 1].kids.push(el);
+        if (m[2] === "richcontent" && !m[4]) {          // keep the HTML as text
+          const end = src.indexOf("</richcontent>", re.lastIndex);
+          el.html = src.slice(re.lastIndex, end < 0 ? src.length : end);
+          re.lastIndex = end < 0 ? src.length : end + 14;
+        } else if (!m[4]) stack.push(el);
+      }
+    }
+    return rootEl;
+  }
+
+  // --------------------------------------------------------------- detection
+  const RM_TYPES = ["Quantity", "Count", "Proportion", "Text", "Coded Text", "Ordinal", "Scale", "Boolean", "Date/Time", "Date", "Time",
+    "Duration", "Identifier", "Multimedia", "Parsable", "URI", "EHR URI", "State", "Interval", "Interval of Quantity", "Interval of Count",
+    "Interval of Date/Time", "Interval of Date", "Interval of Time", "Interval of Duration", "Cluster", "Slot", "Element", "Choice", "Event",
+    "Point in time", "Point Event", "Any", "Cluster and Element", "Section", "Entry", "Observation", "Evaluation", "Instruction", "Action", "Activity", "Careflow step", "Admin Entry"];
+  const TYPE_BY_KEY = new Map(RM_TYPES.map(t => [t.toLowerCase(), t]));
+  const isType = (t) => TYPE_BY_KEY.has(t.trim().toLowerCase()) || /^interval of /i.test(t.trim());
+  const TYPED = /^\[([^\]\n]*)\]\s*([\s\S]*)$/;
+
+  const isMm = (src) => /^\s*(?:\uFEFF)?\s*(?:<\?xml[^>]*>\s*)?(?:<\!--[\s\S]*?--\>\s*)*<map[\s>]/.test(src);
+  /** Why the file looks like an openEHR archetype, or "" if it does not. */
+  function detectOpenEhr(src) {
+    if (/<\!--[^>]*Clinical Knowledge Manager[^>]*--\>/.test(src.slice(0, 2000))) return "created by the openEHR CKM";
+    const id = src.match(/openEHR-(?:EHR|DEMOGRAPHIC)-[A-Z_]+\.[\w-]+\.v\d+/);
+    if (id) return "contains the archetype ID " + id[0];
+    const typed = [...src.matchAll(/\bTEXT="\[([^\]"]+)\]\s/g)].filter(m => isType(m[1])).length;
+    return typed >= 3 ? `${typed} nodes start with an openEHR data type` : "";
+  }
+
+  // one style per element, see style/archetype-mindmap-style.iuml
+  const STYLE = { quantity: "quantity", count: "quantity", proportion: "quantity", duration: "quantity", "coded text": "coded_text",
+    ordinal: "coded_text", scale: "coded_text", cluster: "cluster", slot: "cluster", activity: "cluster", "careflow step": "event", event: "event", interval: "event",
+    "point in time": "event", "point event": "event" };
+  function styleOf(type, choices) {
+    let k = type.toLowerCase();
+    if (k === "choice" && choices.length) k = choices[0].toLowerCase();
+    return /^interval of /.test(k) ? "quantity" : STYLE[k] || "text";
+  }
+  const OCC = [["Optional, repeating", "0..*"], ["Optional", "0..1"], ["Mandatory, repeating", "1..*"], ["Mandatory", "1..1"]];
+
+  // ------------------------------------------------------------------ import
+  // codes can be followed by terminology bindings, on the same line or on the next ones:
+  // "[SNOMED-CT::373066001 | Yes]", possibly with another span inside
+  // ordinals have a score in front: "2: at0007::Abnormal and requires assistance"
+  const CODE_RE = /(?:^[ \t]*(-?\d+(?:\.\d+)?):[ \t]*)?<span class="technical"[^>]*>\s*([^\s<:]+)::\s*<\/span>([^\n<]*)(?:<span class="oi-unobtrusive">\s*\[([\s\S]*?)\]\s*<\/span>)?((?:[ \t]*\n?[ \t]*<span class="oi-unobtrusive">(?:[^<]|<(?!\/?span)|<span[^>]*>[^<]*<\/span>)*<\/span>)*)/gm;
+  const PREFIX = { link: "Link: ", icon: "Icon: ", attr: "Attribute: " };
+
+  const STATE = /^Current state: *([^\n]*)$/m;
+
+  // "Units: 0.0..1000.0 cm", then one line per further unit: "0.0..250.0 in (UCUM: [in_i])". The list ends at an
+  // empty line, at the next data type or at another heading; lines about decimal places in between are skipped.
+  // A unit without a name ("0.0..17.0 (UCUM: 1)") is a plain number.
+  const RANGE = /^(?:(?:[<>]=?)?-?[\d.]+\.\.(?:[<>]=?)?-?[\d.]+|[<>]=?-?[\d.]+|-?\d+\.\d+)(?=\s|$)\s*/;
+  function unitsOf(comment) {
+    const units = []; let inside = false;
+    for (let l of comment.split("\n")) {
+      const start = l.match(/^(?:(?:Lower|Upper): )?Units: ?(.*)$/);
+      if (start) { inside = true; l = start[1]; }
+      else if (!l.trim() || isType(l) || /^(?:Lower|Upper|Property|Assumed value|Possible reasons[^:]*): ?/.test(l)) inside = false;
+      if (!inside || /^Limit decimal places: /.test(l)) continue;
+      const u = l.replace(RANGE, "").replace(/\s*\(UCUM: [^\n]*\)$/, "").trim();
+      if (u && !units.includes(u)) units.push(u);
+    }
+    return units;
+  }
+
+  // The names an element may take at run time. They are not values, so they get no nodes of their own.
+  const NAMES = /^(Runtime name constraint:)[ \t]*\n((?:[^\n]*\S[^\n]*\n?)+)/m;
+  const ROW = '[ \\t]*<span class="technical"[^>]*>\\s*([^\\s<:]+)::\\s*<\\/span>([^\\n<]*)(?:<span class="oi-unobtrusive">\\s*\\[([\\s\\S]*?)\\]\\s*<\\/span>)?[ \\t]*\\n?';
+  const NAME_ROW = new RegExp(ROW, "g"), NAME_ROWS = new RegExp("^(Runtime name constraint:)[ \\t]*\\n((?:" + ROW.replace(/\((?![?\\])/g, "(?:") + ")+)", "gm");
+  const namesOf = (comment) => ((comment.match(NAMES) || [])[2] || "").split("\n")
+    .map(l => (l.match(/^[a-z]{2}[\d.]+ (.*?)(?: \[.*\])?$/) || [])[1]).filter(Boolean);
+
+  function readElement(n, type, name, note) {
+    let occ = "", occText = "";
+    const head = note.match(/<p[^>]*>\s*<b>\s*([^<]*?)\s*<\/b>\s*<\/p>(?:\s*<p>\s*([^<]*?)\s*(?:<span class="technical"[^>]*>\s*\((Cardinality: [^<]*)\)\s*<\/span>)?\s*<\/p>|\s*(?=<\/div>))/);
+    let body = note, cardinality = "";
+    if (head && head[1].toLowerCase() === type.toLowerCase()) {
+      occText = tidy(decodeEntities(head[2] || ""));
+      const known = OCC.find(([t]) => t.toLowerCase() === occText.toLowerCase());
+      occ = known ? known[1] : occText.replace(/^(?:Optional|Mandatory)[^(]*\((\d+\.\.[\d*]+)\)$/, "$1");   // "Optional (0..3)"
+      cardinality = head[3] ? tidy(decodeEntities(head[3])) : "";
+      body = note.slice(0, head.index) + note.slice(head.index + head[0].length);
+    }
+    const codes = [];
+    body = body.replace(NAME_ROWS, (m, head, rows) => head + "\n" + rows.replace(NAME_ROW, (r, code, label, desc) =>
+      `${code} ${label.trim()}${desc ? ` [${desc.replace(/\s*\n\s*/g, " ").trim()}]` : ""}\n`));
+    body = body.replace(CODE_RE, (m, score, code, label, desc, bindings) => {
+      const c = C.makeNode(tidy(decodeEntities(`${score !== undefined ? score + ": " : ""}${code} ${label}`)), { classes: ["at_code"], comment: [desc, bindings].map(h => htmlToText(h || "", true)).filter(Boolean).join("\n") });
+      codes.push(c); return "";
+    });
+    const comment = [htmlToText(body, true), cardinality].filter(Boolean).join("\n\n");
+    const units = unitsOf(comment), state = comment.match(STATE);
+    if (type.toLowerCase() === "careflow step" && state) occ = state[1].trim();   // steps have a state instead of a cardinality
+    let choices = [];
+    if (type.toLowerCase() === "choice") {
+      const after = comment.split(/^Choice of:\s*$/m)[1] || "";
+      choices = after.split("\n").map(l => l.trim()).filter(l => l && isType(l));
+    }
+    const lines = [name ? `**${name}**` : "", [type, occ, units.slice(0, 3).join(", ") + (units.length > 3 ? ", …" : "")].filter(Boolean).join(" · ")];
+    const slots = ((comment.match(/^Slot archetypes[ \t]*\n+((?:[^\n]*\S[^\n]*\n?)+)/m) || [])[1] || "").split("\n").filter(l => l.trim() && !/^This slot is /.test(l))
+      .map(x => x.replace(/^openEHR-\w+-/, "").replace(/ and specialisations$/, ""));
+    const open = comment.match(/^This slot is (?:also )?(open to .*?)\.?$/m), isSlot = /^Slot archetypes$/m.test(comment) || !!open;
+    if (isSlot) lines.push("Slot: " + (slots.length ? slots[0] + (slots.length > 1 ? ` (+${slots.length - 1} more)` : "") : open ? open[1] : "closed"));
+    const names = namesOf(comment);
+    if (names.length) lines.push("Name: " + names.slice(0, 3).join(" | ") + (names.length > 3 ? ` (+${names.length - 3} more)` : ""));
+    if (choices.length) lines.push("Choice: " + choices.join(" | "));
+    n.text = lines.filter(Boolean).join("\n");
+    n.comment = comment;
+    n.classes = [isSlot ? "cluster" : styleOf(type, choices)];
+    n.children.unshift(...codes);
+  }
+
+  function importMm(src, opts) {
+    const o = Object.assign({ openEhr: !!detectOpenEhr(src), comments: true }, opts || {});
+    const warnings = [], ckm = o.openEhr || !!detectOpenEhr(src);   // CKM notes use plain line breaks
+    const map = parseXml(src).kids.find(k => k.name === "map");
+    const top = map && map.kids.find(k => k.name === "node");
+    if (!top) return null;
+    let connectors = 0;
+
+    function conv(el, depth) {
+      const rich = (t) => el.kids.filter(k => k.name === "richcontent" && (k.attrs.TYPE || "").toUpperCase() === t).map(k => k.html || "").join("\n");
+      // real tags in the attribute are markup, escaped ones (&lt;name@example.org&gt;) are text
+      const raw = el.attrs.TEXT || "";
+      let title = /<\w+[^>]*>/.test(raw) ? htmlToText(raw, true) : decodeEntities(ckm ? unescapeTwice(raw) : raw);
+      title = tidy(title) || htmlToText(rich("NODE"), ckm);
+      const n = C.makeNode(title);
+      n.children = el.kids.filter(k => k.name === "node").map(k => conv(k, depth + 1));
+      n.collapsed = (el.attrs.FOLDED || "").toLowerCase() === "true";
+      if (depth === 1) n.side = (el.attrs.POSITION || "").toLowerCase() === "left" ? "left" : "right";
+
+      const typed = o.openEhr && title.match(TYPED);
+      if (typed && !typed[1].trim() && typed[2]) n.text = typed[2];   // "[] Category": the CKM knows no type
+      const note = rich("NOTE");
+      if (typed && typed[1].trim() && depth > 0) readElement(n, tidy(typed[1]), tidy(typed[2]).replace(/\n/g, " "), note);
+      else {
+        n.comment = [htmlToText(rich("DETAILS"), false), htmlToText(note, ckm)].filter(Boolean).join("\n\n");
+        const bg = el.attrs.BACKGROUND_COLOR;
+        if (bg && !o.openEhr) n.color = bg.toUpperCase();
+        const font = el.kids.find(k => k.name === "font");
+        if (font && font.attrs.BOLD === "true" && !o.openEhr && depth > 0 && title) n.text = title.split("\n").map(l => (l ? `**${l}**` : l)).join("\n");
+      }
+      const extra = [];
+      if (el.attrs.LINK) extra.push(PREFIX.link + decodeEntities(el.attrs.LINK));
+      for (const k of el.kids) {
+        if (k.name === "icon" && k.attrs.BUILTIN) extra.push(PREFIX.icon + k.attrs.BUILTIN);
+        if (k.name === "arrowlink") connectors++;
+        if (k.name === "attribute") {
+          const name = decodeEntities(k.attrs.NAME || ""), v = decodeEntities(k.attrs.VALUE || "");
+          if (name === "PlantUML style") n.classes = [v];
+          else if (name === "PlantUML boxless") n.boxless = true;
+          else extra.push(`${PREFIX.attr}${name} = ${v}`);
+        }
+      }
+      if (extra.length) n.comment = [n.comment, extra.join("\n")].filter(Boolean).join("\n\n");
+      return n;
+    }
+    const root = conv(top, 0);
+    root.side = ""; root.collapsed = false;
+    const header = [];
+
+    if (o.openEhr) {
+      // Header and Attribution describe the archetype itself: they become the comment of the central topic
+      const meta = [];
+      root.children = root.children.filter(sec => {
+        if (!/^(Header|Attribution)$/.test(sec.text)) { if (!sec.classes.length) sec.classes = ["section"]; return true; }
+        for (const sub of sec.children) {
+          const flat = (x) => [x.text, x.comment, ...x.children.map(flat)].filter(Boolean).join("\n");
+          meta.push(`[${sec.text} / ${sub.text}]\n${[sub.comment, ...sub.children.map(flat)].filter(Boolean).join("\n")}`);
+        }
+        return false;
+      });
+      root.comment = [root.comment, ...meta].filter(Boolean).join("\n\n");
+      const id = root.comment.match(/openEHR-(?:EHR|DEMOGRAPHIC)-[A-Z_]+\.[\w-]+\.v\d+/);
+      if (id) header.push("title " + id[0]);
+      balance(root);
+    }
+    if (!o.comments) (function w(n) { n.comment = C.licenceLines(n.comment); n.children.forEach(w); })(root);
+    if (connectors) warnings.push(`${connectors} connector line(s) between nodes were left out; PlantUML mindmaps have none.`);
+    return { root, header, footer: [], syntax: "indented", warnings };
+  }
+  // Spread the branches over both sides by size. The CKM puts nearly everything on one side, and ADL has no sides.
+  function balance(root) {
+    const size = (n) => Math.max(1, n.children.reduce((a, c) => a + size(c), 0));
+    const load = { right: 0, left: 0 };
+    for (const c of [...root.children].sort((a, b) => size(b) - size(a))) {
+      c.side = load.left < load.right ? "left" : "right"; load[c.side] += size(c);
+    }
+  }
+
+  // ------------------------------------------------------------------ export
+  const X = (s) => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const XA = (s) => X(s).replace(/"/g, "&quot;").replace(/\n/g, "&#xa;");
+  const CODE_TEXT = /^(?:(-?\d+(?:\.\d+)?): )?([a-z]{2}[\d.]+)(?:\s+([^\n]*))?$/i;
+
+  // "**Systolic**\nQuantity · 0..1 · mmHg" -> its parts, or null for any other node
+  function readElementText(n) {
+    const l = n.text.split("\n"), name = (l[0] || "").match(/^\*\*(.+)\*\*$/);
+    const parts = (l[name ? 1 : 0] || "").split(" · ");
+    if (!isType(parts[0]) || (!name && !/^\d+\.\./.test(parts[1] || ""))) return null;   // elements without a name have a cardinality
+    return { name: name ? name[1] : "", type: parts[0], occ: parts[1] || "" };
+  }
+  const isCode = (n) => ((n.classes || []).includes("at_code") || /^(?:-?[\d.]+: )?at\d/.test(n.text)) && !n.children.length && CODE_TEXT.test(n.text);
+
+  function exportMm(doc, opts) {
+    const o = Object.assign({ comments: true, color: (c) => (/^#?[0-9a-f]{6}$/i.test(c) ? "#" + c.replace("#", "") : "") }, opts || {});
+    const out = ['<map version="1.0.1">'];
+    let id = 0;
+    const cm = (n) => (o.comments ? n.comment || "" : C.licenceLines(n.comment));
+    const para = (t) => (t ? t.split(/\n{2,}/).map(p => `<p>\n${X(p)}\n</p>`).join("") : "");
+
+    function emit(n, depth, side) {
+      const el = depth > 0 && readElementText(n), at = [`ID="ID_${++id}"`];
+      if (side) at.push(`POSITION="${side}"`);
+      if (n.collapsed) at.push('FOLDED="true"');
+      let kids = n.children, inner = [], text, comment = cm(n);
+      if (el) {
+        text = `[${el.type}] ${el.name}`;
+        const codes = kids.filter(isCode); kids = kids.filter(c => !isCode(c));
+        const occ = OCC.find(([, v]) => v === el.occ);
+        let card = "";
+        comment = comment.replace(/(?:^|\n+)(Cardinality: [^\n]*)$/, (m, c) => { card = `<span class="technical" style="display:none;"> (${X(c)})</span>`; return ""; });
+        let note = `<div><p style="margin:0px;"><b>${X(el.type)} </b></p><p>${X(occ ? occ[0] : el.occ.replace(/^(0)?\d*\.\..*$/, (m, zero) => `${zero ? "Optional" : "Mandatory"} (${m})`))}${card}</p></div>`;
+        if (el.type.toLowerCase() === "careflow step") {   // the state is part of the note
+          note = `<div><p style="margin:0px;"><b>${X(el.type)} </b></p></div>`;
+          const line = "Current state: " + el.occ;
+          if (el.occ) comment = STATE.test(comment) ? comment.replace(STATE, () => line) : [comment, line].filter(Boolean).join("\n\n");
+        }
+        const list = codes.map(c => {
+          const m = c.text.match(CODE_TEXT), d = cm(c);
+          return `${m[1] !== undefined ? m[1] + ": " : ""}<span class="technical" style="display:none;">${X(m[2])}::</span>${X(m[3] || "")}` + (d ? `<span class="oi-unobtrusive"> [${X(d)}]</span>` : "");
+        }).join("\n");
+        note += para(comment) + (list ? `<p>\n${list}\n</p>` : "");
+        inner.push(`<richcontent TYPE="NOTE"><html><body>${note}</body></html></richcontent>`);
+      } else {
+        const rows = n.text.split("\n"), bold = rows.some(r => r) && rows.every(r => !r || /^\*\*[^*]+\*\*$/.test(r));
+        text = bold ? rows.map(r => r.replace(/^\*\*|\*\*$/g, "")).join("\n") : n.text;
+        if (bold) inner.push('<font BOLD="true" NAME="SansSerif" SIZE="12"/>');
+        const bg = n.color && o.color(n.color); if (bg) at.push(`BACKGROUND_COLOR="${XA(bg.toLowerCase())}"`);
+        // links, icons and attributes go back to where they came from
+        const rest = [];
+        for (const l of comment.split("\n")) {
+          const a = l.match(/^Attribute: (.+?) = (.*)$/);
+          if (l.startsWith(PREFIX.link) && !at.some(x => x.startsWith("LINK="))) at.push(`LINK="${XA(l.slice(PREFIX.link.length))}"`);
+          else if (/^Icon: [\w.-]+$/.test(l)) inner.push(`<icon BUILTIN="${XA(l.slice(PREFIX.icon.length))}"/>`);
+          else if (a) inner.push(`<attribute NAME="${XA(a[1])}" VALUE="${XA(a[2])}"/>`);
+          else rest.push(l);
+        }
+        comment = rest.join("\n").trim();
+        if (depth === 0) { // Header / Attribution sections become branches again
+          const secs = [...comment.matchAll(/^\[(Header|Attribution) \/ ([^\]\n]+)\]\n([\s\S]*?)(?=\n+\[(?:Header|Attribution) \/ |$(?![\s\S]))/gm)];
+          if (secs.length) {
+            comment = comment.slice(0, secs[0].index).trim();
+            for (const name of ["Header", "Attribution"]) {
+              const own = secs.filter(s => s[1] === name); if (!own.length) continue;
+              const b = C.makeNode(name, { collapsed: true });
+              b.children = own.map(s => C.makeNode(s[2], { children: [C.makeNode(s[3].trim())] }));
+              kids = [...kids, b];
+            }
+          }
+        }
+        for (const c of n.classes || []) if (!(c === "section" && depth === 1)) inner.push(`<attribute NAME="PlantUML style" VALUE="${XA(c)}"/>`);
+        if (n.boxless) inner.push('<attribute NAME="PlantUML boxless" VALUE="true"/>');
+        if (comment) inner.push(`<richcontent TYPE="NOTE"><html><body>${comment.split("\n").map(l => `<p>${X(l) || "&#160;"}</p>`).join("")}</body></html></richcontent>`);
+      }
+      at.push(`TEXT="${XA(text)}"`);
+      if (!inner.length && !kids.length) { out.push(`<node ${at.join(" ")}/>`); return; }
+      out.push(`<node ${at.join(" ")}>`, ...inner);
+      kids.forEach(c => emit(c, depth + 1, depth === 0 ? (c.side === "left" ? "left" : "right") : ""));
+      out.push("</node>");
+    }
+    emit(doc.root, 0, "");
+    out.push("</map>");
+    return out.join("\n") + "\n";
+  }
+
+  const api = { isMm, balance, styleOf, detectOpenEhr, importMm, exportMm, htmlToText, parseXml, decodeEntities };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else global.MindmapMm = api;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>/*
+ * mindmap-adl.js — read openEHR archetypes in ADL 1.4.
+ *
+ * The map is laid out like the mindmaps of the openEHR Clinical Knowledge Manager (CKM), and its nodes
+ * look like those that mindmap-mm.js makes from the CKM's .mm files. Input only: ADL is not written.
+ */
+(function (global) {
+  "use strict";
+  const C = global.MindmapCore || require("./mindmap-core.js"), M = global.MindmapMm || require("./mindmap-mm.js");
+
+  // ------------------------------------------------------- names for codes
+  // An archetype holds only the numbers of openEHR's own terms and the UCUM codes of units. These are the names that
+  // the archetypes in the CKM need. If one is missing here, a term shows its number, a unit shows its UCUM code,
+  // and the property of a quantity is left out.
+  const table = (s) => new Map(s.split("|").map(x => { const i = x.indexOf("="); return [x.slice(0, i), x.slice(i + 1)]; }));
+  const TERMS = table("0=self|3=foetus|431=persistent|433=event|451=episodic|815=report|" +
+    "253=unknown|271=no information|272=masked|273=not applicable|" +
+    "144=maximum|145=minimum|146=mean|147=change|148=total|149=variation|267=mode|268=median|521=decrease|522=increase|640=actual|" +
+    "245=active|524=initial|526=planned|527=postponed|528=cancelled|529=scheduled|530=suspended|531=aborted|532=completed|533=expired");
+  const PROPERTIES = table("119=Concentration|121=Energy|122=Length|123=Loudness|124=Mass|125=Pressure|126=Flow rate, volume|127=Temperature|" +
+    "128=Time|129=Volume|130=Work|335=Area|338=Velocity|347=Flow rate, mass|349=Mass per area|355=Force|374=Voltage, electrical|" +
+    "380=Qualified real|382=Frequency|385=Mass (IU)|497=Angle, plane|502=Electric conductance|505=Illuminance|507=Proportion|" +
+    "655=Electrical potential time|685=Refractive power|708=Rate of change, pressure|754=Rate of change, frequency|755=Arbitrary|763=Mitotic count");
+  const UNITS = new Map(Object.entries({ ug: "μg", um: "micron", um2: "µm²", um3: "µm³", uL: "µL", cL: "cl", dL: "dl", mL: "ml", L: "l",
+    cm2: "cm²", cm3: "cc", mm2: "mm²", mm3: "mm³", m2: "m²", "kg/m2": "kg/m²", a: "yr", deg: "°", Cel: "°C", "[degF]": "°F",
+    "[in_i]": "in", "[ft_i]": "ft", "[sin_i]": "in²", "[sft_i]": "ft²", "[cin_i]": "in³", "[lb_av]": "lbm", "[oz_av]": "oz (avoirdupois)",
+    "[lbf_av]": "lbf", "[foz_us]": "fl oz (US)", "[pt_us]": "pt (US)", "[gal_us]": "gallon (US)", "[psi]": "psi",
+    "mm[Hg]": "mmHg", "cm[H2O]": "cmH₂O", "mm[H2O]": "mmH₂O", "mm[H2O]/s": "mmH₂O/s", "[diop]": "dioptre", "[iU]": "IU", "[Ch]": "Fr",
+    "[arb'U]{CU}": "CU", "dB[SPL]{HL}": "dB HL", "dB[SPL]{SNR}": "dB SNR", "%{Body}": "% body",
+    "{mitoses}/5.mm2": "mitoses/5 mm²", "{mitoses}/50.[HPF]": "mitoses/50 HPF" }));
+  const term = (code) => TERMS.get(code) || "openEHR term " + code;
+  const TYPES = { DV_TEXT: "Text", DV_CODED_TEXT: "Coded Text", DV_QUANTITY: "Quantity", DV_COUNT: "Count", DV_PROPORTION: "Proportion", DV_DATE_TIME: "Date/Time",
+    DV_DATE: "Date", DV_TIME: "Time", DV_DURATION: "Duration", DV_BOOLEAN: "Boolean", DV_MULTIMEDIA: "Multimedia", DV_URI: "URI", DV_EHR_URI: "EHR URI",
+    DV_IDENTIFIER: "Identifier", DV_PARSABLE: "Parsable", DV_ORDINAL: "Ordinal", DV_SCALE: "Scale", DV_STATE: "State", EVENT: "Event", POINT_EVENT: "Point in Time",
+    INTERVAL_EVENT: "Interval", ACTIVITY: "Activity" };
+  const words = (t) => { const s = t.replace(/_/g, " ").toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const typeName = (t) => TYPES[t.replace(/^C_/, "")] || words(t.replace(/^(?:C_)?DV_/, ""));
+
+  // ------------------------------------------------------------- detection
+  const start = (src) => src.replace(/^\uFEFF+/, "").replace(/^(?:\s+|--[^\n]*(?:\n|$))+/, "");
+  const isAdl = (src) => /^(?:(?:flat |operational_)?archetype|(?:operational_)?template(?:_overlay)?)\s*(?:\([^)]*\))?\s*(?:--[^\n]*)?\r?\n\s*["\w.:-]*(?:openEHR|CEN|ISO|-[A-Z_]+\.)/i.test(start(src));
+
+  // --------------------------------------------------------------- reading
+  const LEX = /\s+|--[^\n]*|("[^"\\]*(?:\\[\s\S][^"\\]*)*")|(\{\s*\/(?:[^/\\]|\\.)*\/\s*(?:;[^}]*)?\})|(\|[^|\n]*\|)|(\[(?:"[^"]*"|[^\]"])*\])|(-?\d+(?:\.\d+)?\|(?=\s*\[))|([{}<>=;,*()]|\.\.\.?)|([A-Za-z_]\w*(?:<\w+>)?|\/[^\s{}]+|-?\d+(?:\.\d+)?|[^\s{}<>=;,*"]+)|"/g;
+  const KIND = ["", "str", "re", "iv", "code", "ord", "sym", "word"];
+  class Reader {
+    constructor(text, line) {
+      this.t = []; this.i = 0; let last = 0; this.line0 = line;
+      this.lineAt = (pos) => { let n = line; for (let i = text.indexOf("\n"); i >= 0 && i < pos; i = text.indexOf("\n", i + 1)) n++; return n; };
+      for (const m of text.matchAll(LEX)) {
+        if (m[0] === '"') throw new Error(`A quotation mark in line ${this.lineAt(m.index)} is never closed.`);
+        last = m.index;
+        for (let k = 1; k < KIND.length; k++) if (m[k] !== undefined) { this.t.push({ k: KIND[k], v: m[k], p: m.index }); break; }
+      }
+      this.end = { k: "", v: "", p: last };
+    }
+    at(o = 0) { return this.t[this.i + o] || this.end; }
+    get v() { return this.at().v; }
+    get k() { return this.at().k; }
+    fail(want) { const t = this.at(); throw new Error(`Line ${this.lineAt(t.p)}: ${want} expected${t.v ? `, but found ${t.v.slice(0, 40)}` : ", but the text ends here"}.`); }
+    next() { if (this.i >= this.t.length) this.fail("More text"); return this.t[this.i++].v; }
+    want(v) { if (this.v !== v) this.fail(v); this.i++; }
+    /** tokens inside { … } */
+    braces() {
+      this.want("{"); const r = []; let d = 1;
+      for (;;) { const x = this.next(); d += (x === "{") - (x === "}"); if (!d) return r; r.push(x); }
+    }
+    occurrences() {
+      if (this.v !== "occurrences") return "";
+      this.next(); this.next(); const r = this.braces().join("");
+      return r.includes("..") ? r : r + ".." + r;
+    }
+    // data blocks: name = <…>  ["key"] = <…>  or a value
+    block() { const d = {}; while ((this.k === "word" || this.k === "code") && this.at(1).v === "=") { const k = this.next().replace(/^\["?|"?\]$/g, ""); this.want("="); d[k] = this.data(); if (this.v === ";") this.next(); } return d; }
+    data() {
+      if (this.k === "word" && this.at(1).v === "<" || this.v === "(") { while (this.v !== "<") this.next(); }   // a type name in front
+      else if (/^[A-Z_]+<\w+>$/.test(this.v)) this.next();
+      this.want("<");
+      if ((this.k === "word" || this.k === "code") && this.at(1).v === "=") { const d = this.block(); this.want(">"); return d; }
+      const r = [];
+      while (this.v !== ">") { if (this.v === "<") { r.push(this.data()); continue; } const t = this.k; const x = this.next(); if (x !== "," && x !== "...") r.push(t === "str" ? unquote(x) : x); }
+      this.next(); return r.length < 2 ? (r.length ? r[0] : "") : r;
+    }
+    // constraints
+    object() {
+      if (this.v === "use_node") {
+        this.next(); const o = newObj(this.next(), "ref");
+        if (this.k === "code") o.code = this.next().slice(1, -1);
+        o.occ = this.occurrences(); o.path = this.next();
+        while (this.k === "code" || this.k === "word" && this.v.startsWith("/")) o.path += this.next();
+        return o;
+      }
+      const slot = this.v === "allow_archetype"; if (slot) this.next();
+      if (this.k !== "word") this.fail("A type name");
+      const o = newObj(this.next(), slot ? "slot" : "obj");
+      if (this.v === "<" && o.type === "DV_INTERVAL") { this.next(); o.type += `<${this.next()}>`; this.want(">"); }
+      if (this.k === "code") o.code = this.next().slice(1, -1);
+      if (/^C_/.test(o.type) && this.v === "<") { o.data = this.data(); return o; }
+      o.occ = this.occurrences() || "1..1";
+      if (this.v !== "matches" && this.v !== "∈" && this.v !== "is_in") return o;
+      this.next();
+      if (slot) {
+        if (this.at(1).v === "*") { this.braces(); return o; }
+        this.want("{"); let list = null;
+        while (this.v !== "}") {
+          const k = this.k, x = this.next();
+          if (x === "include") list = o.include = o.include || []; else if (x === "exclude") list = o.exclude = o.exclude || [];
+          else if (k === "re" && list) list.push(x.replace(/^\{\s*\/|\/\s*(?:;[^}]*)?\}$/g, ""));
+          else if (x === "{") { this.i--; const y = this.braces().join(" "); if (list) list.push(y); }
+        }
+        this.next(); return o;
+      }
+      this.body(o); return o;
+    }
+    body(o) {
+      if (this.k === "re") { o.prim.push(this.next()); return; }
+      this.want("{");
+      while (this.v !== "}") {
+        if (this.k === "word" && /^[a-z_]/i.test(this.v) && ["matches", "existence", "cardinality", "∈", "is_in"].includes(this.at(1).v)) {
+          const a = this.next();
+          if (this.v === "existence") { this.next(); this.next(); this.braces(); }
+          if (this.v === "cardinality") { this.next(); this.next(); o.card[a] = this.braces().join(""); }
+          this.next(); o.attrs[a] = this.alternatives();
+        } else if (this.v === "*") this.next();
+        else o.prim.push(this.next());
+      }
+      this.next();
+    }
+    alternatives() {
+      const prim = newObj("PRIM");
+      if (this.k === "re") { prim.prim.push(this.next()); return [prim]; }
+      this.want("{"); const r = [];
+      while (this.v !== "}") {
+        const n = this.at(1);
+        if (this.v === "*") { this.next(); r.push(newObj("ANY")); }
+        else if (this.v === "use_node" || this.v === "allow_archetype" ||
+          this.k === "word" && /^(?!P[YMWDTHS]+$)[A-Z][A-Z_]+(?:<|$)/.test(this.v) && (["matches", "occurrences", "<", "}", "∈", "is_in"].includes(n.v) || n.k === "code")) r.push(this.object());
+        else prim.prim.push(this.next());
+      }
+      this.next(); if (prim.prim.length) r.push(prim);
+      return r;
+    }
+  }
+  const newObj = (type, kind = "obj") => ({ type, kind, code: "", occ: "", attrs: {}, card: {}, prim: [], data: null, path: "" });
+  const unquote = (s) => s.slice(1, -1).replace(/\\(["\\])/g, "$1");
+  const one = (o, ...names) => { for (const n of names) { o = o && o.attrs[n] && o.attrs[n][0]; } return o || null; };
+  const list = (x) => (Array.isArray(x) ? x : x && typeof x === "object" ? Object.values(x) : x ? [x] : []).filter(v => typeof v === "string");
+  const str = (x) => list(x).join(", ").trim();
+
+  /** Cuts the file at its section keywords. Keywords inside texts and comments do not count. */
+  function sections(src) {
+    src = src.replace(/^\uFEFF+/, "").replace(/\r\n?/g, "\n");
+    const S = {}, marks = [];
+    const re = /"[^"\\]*(?:\\[\s\S][^"\\]*)*"|--[^\n]*|^(archetype|specialise|specialize|concept|language|description|definition|invariant|rules|ontology|terminology|annotations|revision_history)[ \t]*(?:\([^)]*\))?[ \t]*(?:--[^\n]*)?$/gm;
+    for (const m of src.matchAll(re)) if (m[1]) marks.push({ name: m[1], from: m.index, to: m.index + m[0].length, head: m[0] });
+    marks.forEach((m, i) => { if (!S[m.name]) S[m.name] = { head: m.head, text: src.slice(m.to, i + 1 < marks.length ? marks[i + 1].from : src.length), line: src.slice(0, m.to).split("\n").length }; });
+    return S;
+  }
+  const readBlock = (s) => (s ? new Reader(s.text, s.line).block() : {});
+
+  function open(src) {
+    const first = start(src);
+    if (/^(?:operational_)?template/i.test(first)) throw new Error("This is an openEHR template. The editor reads archetypes only.");
+    if (/^[^\n]*adl_version\s*=\s*2/i.test(first)) throw new Error("This archetype is written in ADL 2. The editor reads ADL 1.4, the format of the openEHR CKM.");
+    const S = sections(src), onto = S.ontology || S.terminology;
+    if (!S.archetype || !S.definition || !onto) throw new Error("This archetype is incomplete: it needs the sections archetype, definition and ontology.");
+    const ontology = readBlock(onto), language = readBlock(S.language), description = readBlock(S.description);
+    const flat = (d) => { const r = {}; for (const [l, v] of Object.entries(d || {})) r[l] = v && v.items || v || {}; return r; };
+    const terms = flat(ontology.term_definitions), constraints = flat(ontology.constraint_definitions);
+    const original = String(language.original_language || ontology.primary_language || Object.keys(terms)[0] || "").replace(/^\[.*::|\]$/g, "");
+    return { S, ontology, language, description, terms, constraints, original };
+  }
+  /** Languages of the archetype, the original one first. */
+  function languages(src) {
+    const a = open(src), all = Object.keys(a.terms);
+    return [...all.filter(l => l === a.original), ...all.filter(l => l !== a.original).sort()];
+  }
+
+  // -------------------------------------------------------------- the map
+  const compact = (x) => x.replace(/\s+/g, "").replace(/^\||\|$/g, "");
+  function durationText(x) {
+    x = compact(x);
+    if (x.includes("..")) return x.split("..").map(durationText).join("..");
+    const op = x.match(/^(?:>=|<=|>|<)?/)[0], time = x.indexOf("T"), N = { Y: "year", W: "week", D: "day", H: "hour", S: "second" };
+    return op + [...x.matchAll(/(\d+(?:\.\d+)?)([YMWDHS])/g)].map(m => `${m[1]} ${N[m[2]] || (time >= 0 && m.index > time ? "minute" : "month")}${m[1] === "1" ? "" : "s"}`).join(" ");
+  }
+  const codesIn = (o) => (o ? o.prim.join(" ").replace(/--[^\n]*/g, "") : "");
+  const openehrCodes = (o) => { const m = codesIn(o).match(/\[openehr::([^\]]*)\]/i); return m ? m[1].match(/\d+/g) || [] : []; };
+  const localCodes = (o) => { const m = codesIn(o).match(/\[local::([^;\]]*)/); return m ? m[1].match(/at[\d.]+/g) || [] : []; };
+  const scores = (o) => [...codesIn(o).matchAll(/(-?\d+(?:\.\d+)?)\|\s*\[local::\s*(at[\d.]+)\s*\]/g)].map(m => [m[1], m[2]]);
+
+  function importAdl(src, opts) {
+    const a = open(src), langs = Object.keys(a.terms), o = Object.assign({ comments: true }, opts || {});
+    const lang = langs.includes(o.language) ? o.language : langs.includes(a.original) ? a.original : langs[0];
+    const T = {}, B = {};
+    for (const l of [a.original, lang]) for (const d of [a.terms[l], a.constraints[l]]) for (const [c, t] of Object.entries(d || {})) T[c] = Object.assign({}, T[c], t);
+    const tx = (code, key = "text") => (T[code] && typeof T[code][key] === "string" ? T[code][key].trim() : "");
+    const label = (code) => tx(code).replace(/\s+/g, " ");
+    for (const t of Object.values(a.ontology.term_bindings || {})) for (const [key, v] of Object.entries(t && t.items || t || {})) {
+      const code = key.startsWith("/") ? (key.match(/\[(at[\d.]+)[^\]]*\]$/) || [])[1] : key, b = String(v);
+      if (code && b.includes("::")) { const l = (B[code] = B[code] || []), x = "[" + b.replace(/^\[+|\]+$/g, "") + "]"; if (!l.includes(x)) l.push(x); }
+    }
+    const reader = new Reader(a.S.definition.text, a.S.definition.line), root = reader.object();
+    if (reader.i < reader.t.length) reader.fail("The end of the definition");
+    const index = new Map();
+    (function walk(x, path) {
+      if (!index.has(path)) index.set(path, x);
+      for (const [n, l] of Object.entries(x.attrs)) for (const k of l) if (k.kind !== "ref") walk(k, `${path}/${n}${k.code ? `[${k.code}]` : ""}`);
+    })(root, "");
+    const resolve = (x) => { if (x.kind !== "ref") return [x, x.occ]; const t = index.get(x.path); return t ? [t, x.occ || t.occ] : [null, ""]; };
+    const mk = (text, cls, comment, children) => C.makeNode(text, { classes: cls ? [cls] : [], comment: comment || "", children: children || [] });
+
+    function quantity(v) {
+      const d = v.data && typeof v.data === "object" ? v.data : {}, units = [], lines = [];
+      const p = String(d.property || "").match(/openehr::(\d+)/i);
+      if (p && PROPERTIES.has(p[1])) lines.push("Property: " + PROPERTIES.get(p[1]));
+      Object.values(d.list && typeof d.list === "object" ? d.list : {}).forEach((u, i) => {
+        const code = str(u.units), name = code === "1" ? "" : UNITS.get(code) || code;
+        lines.push((i ? "" : "Units: ") + [compact(str(u.magnitude)), name, code !== name && `(UCUM: ${code})`].filter(Boolean).join(" "));
+        if (name && !units.includes(name)) units.push(name);
+        if (str(u.precision)) lines.push("Limit decimal places: " + compact(str(u.precision)));
+      });
+      return { units, lines };
+    }
+    /** One data type: its name, codes as [score, code], units, and lines for the comment. */
+    function value(v) {
+      const t = v.type.replace(/^C_/, ""), r = { type: typeName(v.type), codes: [], units: [], lines: [] };
+      if (t === "PRIM") { r.codes = scores(v); r.type = !r.codes.length ? "Any" : r.codes.some(c => c[0].includes(".")) ? "Scale" : "Ordinal"; return r; }
+      if (t.startsWith("DV_INTERVAL")) {
+        r.type = "Interval of " + typeName(t.slice(12, -1) || "Any");
+        for (const [n, title] of [["lower", "Lower"], ["upper", "Upper"]]) {
+          const x = one(v, n); if (!x) continue;
+          const y = value(x); y.units.forEach(u => { if (!r.units.includes(u)) r.units.push(u); });
+          if (y.lines.length) r.lines.push(...(r.lines.length ? [""] : []), `${title}: ${y.lines[0]}`, ...y.lines.slice(1));
+        }
+        return r;
+      }
+      const limits = (n) => { const x = one(v, n); return x && x.prim.length ? compact(x.prim[0]) : ""; };
+      if (t === "DV_QUANTITY") Object.assign(r, quantity(v));
+      else if (t === "DV_CODED_TEXT" || t === "DV_TEXT") {
+        const x = one(v, "defining_code"), all = codesIn(x), assumed = all.match(/\[local::[^\]]*;\s*(at[\d.]+)/);
+        r.codes = localCodes(x).map(c => ["", c]);
+        if (assumed) r.lines.push("Assumed value: " + label(assumed[1]));
+        for (const m of all.matchAll(/\[(ac[\d.]+)\]/g)) r.lines.push("Constraint:", label(m[1]), `[${tx(m[1], "description")}]`);
+        r.lines.push(...openehrCodes(x).map(term));
+        for (const m of all.matchAll(/\[(?!local::|openehr::|ac\d)([^\]:]+::[^\]]*)\]/gi)) r.lines.push(`[${m[1].replace(/\s+/g, " ").trim()}]`);
+      } else if (t === "DV_ORDINAL" || t === "DV_SCALE") {
+        r.codes = scores({ prim: Object.values(v.attrs).flat().flatMap(x => x.prim).concat(v.prim) });
+        for (const e of Object.values(v.data && v.data.list || {})) { const c = JSON.stringify(e.symbol || "").match(/at[\d.]+/); if (c) r.codes.push([str(e.value), c[0]]); }
+      } else if (t === "DV_COUNT") {
+        const x = limits("magnitude"), m = x.match(/^(-?\d+)\.\.(-?\d+)$/);
+        if (x) r.lines.push(m ? `min: >=${m[1]}; max: <=${m[2]}` : (x[0] === ">" ? "min: " : x[0] === "<" ? "max: " : "") + x);
+      } else if (t === "DV_DURATION") {
+        const x = one(v, "value"), j = x ? x.prim.join("").replace(/^\{?\s*\/?/, "") : "", m = j.match(/^P([YMWD]*)(?:T([HMS]*))?(?=[|/}]|$)/), i = j.match(/\|([^|]*)\|/);
+        const D = { Y: "years", M: "months", W: "weeks", D: "days" }, H = { H: "hours", M: "minutes", S: "seconds" };
+        if (m && (m[1] || m[2])) r.lines.push("Allowed values: " + [...[...m[1]].map(c => D[c]), ...[...(m[2] || "")].map(c => H[c])].join(", "));
+        if (i) r.lines.push(durationText(i[1])); else if (/^P[\dT]*\d/.test(j)) r.lines.push(durationText(j));
+      } else if (t === "DV_BOOLEAN") {
+        const x = one(v, "value"), q = x ? x.prim.map(w => w.toLowerCase()).filter(w => /^(true|false)$/.test(w)) : [];
+        if (new Set(q).size === 1) r.lines.push(`Allowed values: {${q[0]}}`);
+      } else if (t === "DV_PROPORTION") {
+        const x = one(v, "type"), K = ["Ratio", "Unitary", "Percent", "Fraction", "Integer and fraction"], n = limits("numerator"), d = limits("denominator"), w = one(v, "is_integral");
+        if (x) r.lines.push(...x.prim.filter(q => K[q]).map(q => K[q]));
+        if (n) r.lines.push("Numerator: " + n);
+        if (d) r.lines.push("Denominator: " + d);
+        if (w && w.prim.join("").toLowerCase() === "true") r.lines.push("Integral");
+      } else if (t === "DV_PARSABLE" || t === "DV_MULTIMEDIA") {
+        const f = one(v, "formalism"), m = one(v, "media_type");
+        if (f) r.lines.push("Formalism: " + f.prim.filter(x => x !== ",").map(x => x.replace(/"/g, "")).join(", "));
+        const c = openehrCodes(m); if (c.length) r.lines.push("Media types: openEHR terms " + c.join(", "));
+      } else if (/^DV_(DATE|TIME|DATE_TIME)$/.test(t)) {
+        const x = one(v, "value"), j = x ? x.prim.join("") : "";
+        if (/\d|XX/i.test(j)) r.lines.push("Allowed values: " + j);
+      }
+      return r;
+    }
+    const codeNodes = (codes) => codes.map(([score, c]) => mk(`${score ? score + ": " : ""}${c} ${label(c)}`.trim(), "at_code", [tx(c, "description"), ...(B[c] || [])].filter(Boolean).join("\n")));
+
+    function slotOf(x) {
+      const type = { CLUSTER: "Cluster", ELEMENT: "Element", ITEM: "Cluster and Element", ENTRY: "Entry", CARE_ENTRY: "Entry", CONTENT_ITEM: "Content item" }[x.type] || words(x.type);
+      const everything = (l) => (l || []).some(s => /^(?:archetype_id\/value matches )?\.\*$/.test(s));
+      const ids = (x.include || []).flatMap(l => l.replace(/\\/g, "").split("|")).filter(s => s !== ".*").map(s => {
+        const y = s.replace(/\(?-?\[?a-zA-Z0-9_-?\]?\+?\)?\*/g, ""); return { id: y.replace(/^openEHR-\w+-/, ""), full: y.replace(/^openEHR-\w+-(?=CLUSTER|ELEMENT)/, ""), more: y !== s };
+      });
+      const closed = everything(x.exclude) && !everything(x.include), unstated = !x.include && !x.exclude;
+      const ending = closed && ids.length ? "This slot is closed to all other archetypes." : `This slot is ${ids.length || unstated ? "also open to other" : "open to all"} ${type} archetypes.`;
+      return { type, line: "Slot: " + (ids.length ? ids[0].id + (ids.length > 1 ? ` (+${ids.length - 1} more)` : "") : `open to ${unstated ? "other" : "all"} ${type} archetypes`),
+        lines: unstated ? [ending] : ["Slot archetypes", ...ids.map(i => i.full + (i.more ? " and specialisations" : "")), ...(ids.length ? [""] : []), ending] };
+    }
+
+    const names = (x) => { const n = one(x, "name"), c = n ? localCodes(one(n, "defining_code")) : []; return c; };
+    const nameLines = (codes) => (codes.length ? ["Runtime name constraint:", ...codes.map(c => `${c} ${label(c)}${tx(c, "description") ? ` [${tx(c, "description").replace(/\s*\n\s*/g, " ")}]` : ""}`)] : []);
+    function node(x0) {
+      const [x, occ] = resolve(x0); if (!x) return null;
+      const code = x0.code || x.code, lines = [], after = []; let title = label(code) || label(x.code), type = typeName(x.type), cls = "", choices = [], codes = [], units = [], detail = [], kids = [];
+      if (x.kind === "slot") { const s = slotOf(x); type = s.type; cls = "cluster"; lines.push(s.line); detail = s.lines; if (!title) title = type; }
+      else if (x.type === "CLUSTER") {
+        type = "Cluster"; kids = (x.attrs.items || []).map(node).filter(Boolean);
+        const q = (x.card.items || "").split(";"); if (q[0]) after.push(`Cardinality: ${q[0]}, ${q.includes("ordered") ? "" : "un"}ordered`);
+      } else if (x.type === "ELEMENT") {
+        const v = (x.attrs.value || []).filter(y => y.type !== "ANY").map(y => value(y.kind === "ref" ? resolve(y)[0] || y : y));
+        if (!v.length) type = "Any";
+        else if (v.length === 1) ({ type, codes, units, lines: detail } = v[0]);
+        else {
+          type = "Choice"; detail = ["Choice of:"]; choices = v.map(r => r.type); lines.push("Choice: " + choices.join(" | "));
+          for (const r of v) { detail.push(r.type, ...r.lines, ""); codes = codes.concat(r.codes); r.units.forEach(u => { if (!units.includes(u)) units.push(u); }); }
+        }
+        const nf = one(x, "null_flavour") || one(x, "null_flavor"), why = nf ? openehrCodes(one(nf, "defining_code")) : [];
+        if (why.length) detail.push("", "Possible reasons why null:", ...why.map(term));
+      } else if (/(?:^|_)EVENT$/.test(x.type)) {
+        const m = openehrCodes(one(x, "math_function", "defining_code")).map(term);
+        if (m.length) detail.push("Math. function: " + m.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(", "));
+        for (const [n, t] of [["width", "Interval width"], ["offset", "Offset"]]) { const y = one(x, n, "value"); if (y) detail.push(`${t}: ${durationText(y.prim.join(""))}`); }
+      } else if (x.type !== "ACTIVITY") kids = Object.entries(x.attrs).flatMap(([n, l]) => (n === "name" ? [] : l.flatMap(items)));
+      const nc = x.kind === "slot" ? [] : names(x);
+      if (nc.length) { title = `(${title})`; lines.unshift("Name: " + nc.slice(0, 3).map(label).join(" | ") + (nc.length > 3 ? ` (+${nc.length - 3} more)` : "")); }
+      const text = [title ? `**${title}**` : "", [type, occ, units.slice(0, 3).join(", ") + (units.length > 3 ? ", …" : "")].filter(Boolean).join(" · "), ...lines].filter(Boolean).join("\n");
+      const comment = [(B[code] || []).join("\n"), tx(code, "description"), tx(code, "comment"), nameLines(nc).join("\n"), detail.join("\n").trim(), after.join("\n")].filter(Boolean).join("\n\n");
+      return mk(text, cls || M.styleOf(type, choices), comment, [...codeNodes(codes), ...kids]);
+    }
+    /** What is inside a structure such as ITEM_TREE; anything else is a node itself. */
+    function items(x) {
+      if (!x || x.type === "ANY" || x.type === "PRIM") return [];
+      if (x.kind === "slot" || !/^(ITEM_\w+|HISTORY|EVENT_CONTEXT)$/.test(x.type)) return [node(x)].filter(Boolean);
+      const [r] = resolve(x); if (!r) return [];
+      if (r.kind === "slot") return [node(r)];
+      return (r.attrs.items || r.attrs.item || r.attrs.rows || r.attrs.events || []).filter(k => !/^(ANY|PRIM)$/.test(k.type)).map(node).filter(Boolean);
+    }
+
+    const A = root.attrs, all = (n) => (A[n] || []).flatMap(items), out = [], used = new Set(["name"]);
+    const add = (title, kids, ...attrs) => { attrs.forEach(n => used.add(n)); if (kids.length) out.push(mk(title, "section", "", kids)); };
+    if (root.type === "OBSERVATION") {
+      const events = [...(A.data || []), ...(A.state || [])].flatMap(h => h.attrs.events || []), parts = { data: [], state: [] };
+      for (const e of events) { const [r] = resolve(e); if (r) for (const p of ["data", "state"]) { const x = r.attrs[p]; if (x && x[0].kind !== "ref" && !parts[p].length) parts[p] = items(x[0]); } }
+      add("Data", parts.data, "data"); add("State", parts.state, "state"); add("Protocol", all("protocol"), "protocol"); add("Events", events.map(node).filter(Boolean));
+    } else if (root.type === "ACTION") {
+      add("Description", all("description"), "description"); add("Protocol", all("protocol"), "protocol");
+      add("Pathway", (A.ism_transition || []).map(x => {
+        const c = localCodes(one(x, "careflow_step", "defining_code"))[0] || x.code, st = openehrCodes(one(x, "current_state", "defining_code")).map(term).join(", ");
+        return mk(`${label(c) ? `**${label(c)}**\n` : ""}Careflow step${st ? " · " + st : ""}`, "event", [tx(c, "description"), ...(st ? ["Current state: " + st] : [])].filter(Boolean).join("\n\n"));
+      }), "ism_transition");
+    } else if (root.type === "INSTRUCTION") {
+      add("Activities", (A.activities || []).map(x => { const n = node(x); if (n) n.children = ((resolve(x)[0] || x).attrs.description || []).flatMap(items); return n; }).filter(Boolean), "activities");
+      add("Protocol", all("protocol"), "protocol");
+    } else if (root.type === "COMPOSITION") {
+      const c = openehrCodes(one(root, "category", "defining_code"));
+      add("Data", c.length ? [mk("Category", "", "", [mk("Coded Text · 1..1", "coded_text", c.map(term).join(", "))])] : [], "category");
+      add("Content", all("content"), "content");
+      add("Context", (A.context || []).flatMap(x => (x.attrs.other_context || []).flatMap(items)), "context");
+    } else if (root.type === "ELEMENT") { const n = node(root); if (n) add("Items", [n], "value", "null_flavour", "null_flavor"); }
+    for (const n of Object.keys(A)) if (!used.has(n)) add(words(n), all(n), n);   // attributes not shown yet, e.g. all those of a PERSON: one section each
+
+    // the archetype's header and attribution, including its licence, are the comment of the central topic
+    const de = a.description, d = (de.details || {})[lang] || (de.details || {})[a.original] || {}, other = de.other_details || {}, author = de.original_author || {};
+    const rows = (...x) => x.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n"), get = (k) => str(de[k]) || str(other[k]);
+    const id = (a.S.archetype.text.match(/\S+/) || [""])[0], uid = (a.S.archetype.head.match(/uid\s*=\s*([\w-]+)/) || [])[1];
+    const state = get("lifecycle_state"), tr = (a.language.translations || {})[lang], ta = tr && tr.author || {};
+    const meta = [["Header / Concept description", tx(root.code, "description")], ["Header / Purpose", str(d.purpose)], ["Header / Use", str(d.use)], ["Header / Misuse", str(d.misuse)],
+      ["Header / Keywords", str(d.keywords)], ["Header / References", str(other.references)],
+      ["Attribution / Archetype ID", [id, rows(["Specialised from", a.S.specialise || a.S.specialize ? (a.S.specialise || a.S.specialize).text.trim() : ""], ["Original namespace", get("original_namespace")], ["Original publisher", get("original_publisher")], ["Revision", get("revision") && get("revision") + (state ? ` (${state})` : "")], ["Lifecycle state", get("revision") ? "" : state])].filter(Boolean).join("\n")],
+      ["Attribution / Other Identification", rows(["Major Version UID", uid], ["Build UID", get("build_uid")], ["Canonical MD5 Hash", get("MD5-CAM-1.0.1")])],
+      ["Attribution / Original Author", rows(["Author name", str(author.name)], ["Organisation", str(author.organisation)], ["Email", str(author.email)], ["Date originally authored", str(author.date)])],
+      ["Attribution / Current Custodian", rows(["Custodian Organisation", get("custodian_organisation")], ["Custodian Namespace", get("custodian_namespace")], ["Current contact", get("current_contact")])],
+      ["Attribution / Other Contributors", list(de.other_contributors).join("\n")],
+      ["Attribution / Translator", tr ? rows(["Language", lang], ["Name", str(ta.name)], ["Organisation", str(ta.organisation)], ["Email", str(ta.email)], ["Accreditation", str(tr.accreditation)]) : ""],
+      ["Attribution / Licencing", rows(["Copyright", str(d.copyright) || get("copyright")], ["Licence", get("licence") || get("license")], ["IP acknowledgements", list(de.ip_acknowledgements || other.ip_acknowledgements).join("\n")])]];
+    const top = mk(label(root.code) || id || "Archetype", "", [nameLines(names(root)).join("\n"), (B[root.code] || []).join("\n"), ...meta.filter(([, v]) => v).map(([k, v]) => `[${k}]\n${v}`)].filter(Boolean).join("\n\n"), out);
+    M.balance(top);
+    if (!o.comments) (function w(n) { n.comment = C.licenceLines(n.comment); n.children.forEach(w); })(top);
+    return { root: top, header: id ? ["title " + id] : [], footer: [], syntax: "indented", warnings: [], language: lang };
+  }
+
+  const api = { isAdl, languages, importAdl };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else global.MindmapAdl = api;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>/*
+ * app.js — the editor itself: state, canvas, side panel, dialogs, import, export and preview.
+ */
+{
+"use strict";
+const C = window.MindmapCore, M = window.MindmapMm, A = window.MindmapAdl;
+const $ = (id) => document.getElementById(id);
+const STORE = "planted-mindmaps/v1";
+const HGAP = 46, VGAP = 12, MAX_UNDO = 200;
+const PLANTUML_CDN = "https://cdn.jsdelivr.net/npm/@plantuml/core@1.2026.10/";
+const STYLE_STORE = "planted-mindmaps/styles/v1";
+const STD_STYLE_FILE = "style/archetype-mindmap-style.iuml";   // relative to index.html (e.g. on GitHub Pages)
+const OWN_STYLE_FILE = "my-mindmap-style.iuml";          // suggested name for an own style file
+
+// ------------------------------------------------------------------ state
+let doc = null;                 // { root, header, footer }
+let selId = null;
+let undo = [], redo = [];
+let view = { x: 0, y: 0, s: 1 };
+let lastExport = null;          // code string of last export
+let changedSinceExport = false;
+let editing = null;             // the text box on the canvas is open: { id, isNew }
+let fresh = null;               // a node just added that has no name yet: { id, back, wasCollapsed, dirty }
+let cleanSig = "";              // fingerprint of the map as it was last imported, started or exported
+let box = new Map();            // id -> {x,y,w,h,side,depth}
+let idx = new Map();            // id -> {node,parent}
+// style set: "standard" (file in the style folder), "custom" (own file, pasted or chosen), "none" (free styling),
+// "" until the first visit has settled it. The mode is part of each undo step.
+let styleCfg = { mode: "", customText: "", customName: OWN_STYLE_FILE, embed: false };
+let stdStyleText = null;        // content of the standard style file, null if not found
+
+const SAMPLE = `@startmindmap
+* Central topic
+** Click a node to select it
+*** Tab or + adds a child
+*** Enter adds a sibling
+** Double-click to edit the text
+** Drag a node onto another to move it
+left side
+** Import reads PlantUML code
+** Export writes PlantUML code
+*** Copy it from the side panel
+@endmindmap`;
+
+// ------------------------------------------------------------------ utils
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function toast(msg, ms = 2600) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), ms);
+}
+function reindex() {
+  idx.clear();
+  (function walk(n, p) { idx.set(n.id, { node: n, parent: p }); n.children.forEach((c) => walk(c, n)); })(doc.root, null);
+}
+const nodeOf = (id) => idx.get(id)?.node;
+const parentOf = (id) => idx.get(id)?.parent;
+function isAncestor(a, b) { // a is ancestor of b (or same)
+  for (let n = nodeOf(b); n; n = parentOf(n.id)) if (n.id === a) return true;
+  return false;
+}
+function sideOf(n) {
+  if (n === doc.root) return "root";
+  let cur = n, p = parentOf(cur.id);
+  while (p && p !== doc.root) { cur = p; p = parentOf(cur.id); }
+  return cur.side === "left" ? "left" : "right";
+}
+function cssColor(c) {
+  if (!c) return "";
+  let v = c.split(";")[0].trim().replace(/^#/, "");
+  if (/^(back:)/i.test(v)) v = v.slice(5);
+  if (/^[0-9a-f]{3,8}$/i.test(v)) return "#" + v;
+  return /^[a-z]+$/i.test(v) ? v.toLowerCase() : "";
+}
+// ---------------------------------------------------------------- styles
+function props(body) {
+  const get = (k) => { const m = body.match(new RegExp(k + "\\s+([#\\w.]+)", "i")); return m ? m[1] : ""; };
+  return { bg: cssColor(get("BackgroundColor")), fg: cssColor(get("FontColor")),
+           line: cssColor(get("LineColor")), lineW: parseFloat(get("LineThickness")) || 0 };
+}
+// Reads style classes (.name { … }), node/rootNode defaults and the lines "' set: Name | text" and "' label: class = Name | text"
+function parseStyleFile(text) {
+  text = String(text || "");
+  const labels = {};
+  for (const m of text.matchAll(/^\s*'\s*label:\s*([\w-]+)\s*=\s*([^|\n]*?)\s*(?:\|\s*([^\n]*))?$/gim))
+    labels[m[1]] = { label: m[2].trim(), desc: (m[3] || "").trim() };
+  const sm = text.match(/^\s*'\s*set:\s*([^|<\n]+?)\s*(?:\|\s*([^\n]*))?$/im);
+  const set = { name: sm ? sm[1].trim() : "", desc: sm ? (sm[2] || "").trim() : "" };
+  const noComments = text.split("\n").filter((l) => !/^\s*'/.test(l)).join("\n");
+  const classes = [], byName = {};
+  for (const m of noComments.matchAll(/\.([\w-]+)\s*(?:\*\s*)?\{([^{}]*)\}/g)) {
+    if (byName[m[1]]) continue;
+    const c = Object.assign({ name: m[1] }, props(m[2]), labels[m[1]] || { label: "", desc: "" });
+    classes.push(c); byName[c.name] = c;
+  }
+  const el = (name) => { const m = noComments.match(new RegExp("(?:^|[\\s{;])" + name + "\\s*\\{([^{}]*)\\}")); return m ? props(m[1]) : {}; };
+  return { set, classes, byName, node: el("node"), root: el("rootNode") };
+}
+function isFixed() {
+  return (styleCfg.mode === "standard" && stdStyleText !== null) || (styleCfg.mode === "custom" && !!styleCfg.customText.trim());
+}
+function styleText() { return styleCfg.mode === "standard" ? stdStyleText || "" : styleCfg.customText; }
+function includeName() { return styleCfg.mode === "standard" ? STD_STYLE_FILE : (styleCfg.customName || OWN_STYLE_FILE).trim(); }
+// the style that drives the canvas: the style file in fixed mode, else <style> lines of the imported file
+function activeStyle() { return parseStyleFile(isFixed() ? styleText() : (doc.header || []).join("\n")); }
+function foreignOf(n, st) { // what a node uses that the style file does not define
+  if (!isFixed()) return [];
+  const f = (n.classes || []).filter((c) => !st.byName[c]).map((c) => `<<${c}>>`);
+  if (n.color) f.push("colour " + n.color);
+  if (n.boxless) f.push("boxless");
+  return f;
+}
+function countForeign(st) {
+  let k = 0; (function w(n) { if (foreignOf(n, st).length) k++; n.children.forEach(w); })(doc.root); return k;
+}
+function saveStyleCfg() { try { localStorage.setItem(STYLE_STORE, JSON.stringify(styleCfg)); } catch (e) { /* ignore */ } }
+function loadStyleCfg() {
+  try { const s = JSON.parse(localStorage.getItem(STYLE_STORE) || "null"); if (s) Object.assign(styleCfg, s); } catch (e) { /* ignore */ }
+}
+async function fetchStandardStyle() {
+  if (location.protocol === "file:") { stdStyleText = null; return; }   // browsers block fetch for local files
+  try {
+    const r = await fetch(STD_STYLE_FILE, { cache: "no-cache" });
+    if (!r.ok) throw new Error(r.status);
+    const t = await r.text();
+    stdStyleText = parseStyleFile(t).classes.length ? t : null;
+  } catch (e) { stdStyleText = null; }
+}
+// One style per node: with a style file, a node keeps the first of its styles that the file defines, or else its first one.
+function reduceToOneStyle(root) {
+  if (!isFixed()) return 0;
+  const st = activeStyle(); let k = 0;
+  (function w(n) {
+    if ((n.classes || []).length > 1) { n.classes = [n.classes.find((c) => st.byName[c]) || n.classes[0]]; k++; }
+    n.children.forEach(w);
+  })(root);
+  return k;
+}
+const reducedMsg = (k) => (k ? ` ${k} node(s) had several styles; only one was kept.` : "");
+// Free styling has no style file, so the map gets a copy of the styles it uses and looks the same as before,
+// here and in PlantUML. The copy starts with this line and goes away when a style file is chosen again.
+const COPIED = "' Styles copied from ";
+function dropCopied(lines) {
+  const i = lines.findIndex((l) => l.startsWith(COPIED)); if (i < 0) return lines;
+  let j = i + 1;
+  while (j < lines.length && /^\s*<style>/i.test(lines[j])) { while (j < lines.length && !/<\/style>/i.test(lines[j])) j++; j++; }
+  while (j < lines.length && !lines[j].trim()) j++;
+  return [...lines.slice(0, i), ...lines.slice(j)];
+}
+function copyStyles(text, name) {
+  const used = new Set(); (function w(n) { (n.classes || []).forEach((c) => used.add(c)); n.children.forEach(w); })(doc.root);
+  const rest = dropCopied(doc.header || []).filter((l) => !isIncludeOf(name, l)), own = parseStyleFile(rest.join("\n")).byName;
+  const plain = text.split("\n").filter((l) => !/^\s*'/.test(l)).join("\n"), all = parseStyleFile(plain).classes.map((c) => c.name);
+  const wanted = (c) => used.has(c) && !own[c];
+  const CLASS = /[ \t]*\.([\w-]+)\s*(?:\*\s*)?\{[^{}]*\}[ \t]*\n?/g;
+  let add = [];
+  if (all.some(wanted)) {
+    // a map with its own <style> block only gets the missing classes, its general look stays
+    const blocks = rest.some((l) => /^\s*<style>/i.test(l))
+      ? ["<style>\nmindmapDiagram {\n" + [...plain.matchAll(CLASS)].filter((m) => wanted(m[1])).map((m) => m[0].trim()).map((x) => "  " + x + "\n").join("") + "}\n</style>"]
+      : [...plain.matchAll(/<style>[\s\S]*?<\/style>/gi)].map((m) => m[0].replace(CLASS, (x, c) => (wanted(c) ? x : "")));
+    if (blocks.length) add = [COPIED + name, ...blocks.join("\n").split("\n"), ...(rest.length ? [""] : [])];
+  }
+  doc.header = [...add, ...rest];
+}
+function setStyleMode(mode, quiet) {
+  settleFresh();
+  const before = snapshot(), switched = !quiet && mode !== styleCfg.mode;
+  if (switched && mode === "none" && isFixed()) copyStyles(styleText(), includeName());
+  styleCfg.mode = mode; saveStyleCfg();
+  if (isFixed()) doc.header = dropCopied(doc.header || []);
+  const reduced = reduceToOneStyle(doc.root);
+  if (reduced || switched) { undo.push(before); redo = []; scheduleSave(); }
+  changedSinceExport = true;
+  render(); refreshPanel();
+  if (!quiet) {
+    const k = countForeign(activeStyle());
+    if (k || reduced) toast(((k ? `${k} node(s) use styles that are not in the style file. They are marked with a dashed frame.` : "") + reducedMsg(reduced)).trim(), 5000);
+  } else if (reduced) toast(reducedMsg(reduced).trim(), 5000);
+}
+function autoTint(name) { // stable pastel for classes whose style is unknown (e.g. from !include)
+  let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `hsl(${h} 70% 88%)`;
+}
+function creole(text) {
+  let s = esc(text);
+  s = s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\/\/(.+?)\/\//g, "<i>$1</i>")
+       .replace(/__(.+?)__/g, "<u>$1</u>").replace(/--(.+?)--/g, "<s>$1</s>")
+       .replace(/&lt;(\/?)(b|i|u|s|strike)&gt;/gi, (m, sl, t) => `<${sl}${t.toLowerCase() === "strike" ? "s" : t.toLowerCase()}>`);
+  return s;
+}
+
+// ---------------------------------------------------------------- history
+function snapshot() { return JSON.stringify({ doc, selId, mode: styleCfg.mode }); }
+function pushUndo() { undo.push(snapshot()); if (undo.length > MAX_UNDO) undo.shift(); redo = []; }
+function restore(snap) { const s = JSON.parse(snap); doc = s.doc; selId = s.selId; reindex();
+  if (s.mode && s.mode !== styleCfg.mode) { styleCfg.mode = s.mode; saveStyleCfg(); }
+}
+function change(fn, opts = {}) {
+  settleFresh();
+  pushUndo();
+  fn();
+  afterChange(opts);
+}
+function afterChange(opts = {}) {
+  reindex();
+  if (selId && !idx.has(selId)) selId = null;
+  changedSinceExport = true;
+  render(opts.keepView !== false);
+  scheduleSave();
+  refreshPanel();
+}
+function doUndo() {
+  if (fresh) { dropFresh(); return; }   // adding the node is the last step
+  if (!undo.length) return; redo.push(snapshot()); restore(undo.pop()); afterChange();
+}
+function doRedo() { settleFresh(); if (!redo.length) return; undo.push(snapshot()); restore(redo.pop()); afterChange(); }
+
+// Has the content changed since the map was imported, started or exported? Collapsing does not count,
+// and undoing all changes counts as no change.
+function mapSig() {
+  const text = JSON.stringify([C.strip(doc.root), doc.header, doc.footer], (k, v) => (k === "collapsed" || k === "id" ? undefined : v));
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  return text.length + "-" + (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+function markClean() { cleanSig = mapSig(); scheduleSave(); }
+const hasUnexported = () => mapSig() !== cleanSig;
+
+// ------------------------------------------------------------------ store
+function scheduleSave() {
+  clearTimeout(scheduleSave.h);
+  scheduleSave.h = setTimeout(() => {
+    if (freshIsBlank()) return;          // saved as soon as something is entered for the new node, or it is gone
+    try {
+      localStorage.setItem(STORE, JSON.stringify({ v: 1, doc, syntax: $("syntax").value, clean: cleanSig, savedAt: Date.now() }));
+      $("stSaved").textContent = "Saved " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    } catch (e) { $("stSaved").textContent = "Not saved (browser storage unavailable)"; }
+  }, 350);
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && s.doc && s.doc.root) {
+        doc = { root: s.doc.root, header: s.doc.header || [], footer: s.doc.footer || [] };
+        cleanSig = s.clean || "";
+        if (s.syntax) $("syntax").value = s.syntax;
+        $("stSaved").textContent = "Restored from this browser";
+        return;
+      }
+    }
+  } catch (e) { /* fall through */ }
+  const p = C.parse(SAMPLE);
+  doc = { root: p.root, header: [], footer: [] };
+  cleanSig = mapSig();
+}
+
+// ----------------------------------------------------------------- render
+const nodesEl = $("nodes"), edgesEl = $("edges"), world = $("world"), canvas = $("canvas");
+
+function render(keepView = true) {
+  nodesEl.textContent = "";
+  box.clear();
+  const st = activeStyle();
+  const els = new Map();
+
+  (function make(n, depth) {
+    const el = document.createElement("div");
+    el.className = "node" + (depth === 0 ? " root" : "") + (n.boxless ? " boxless" : "") + (n.id === selId ? " sel" : "");
+    el.dataset.id = n.id;
+    el.setAttribute("role", "treeitem");
+    const blank = fresh && fresh.id === n.id && !n.text.trim();
+    if (blank) el.className += " blank";
+    let html = blank ? "New node" : creole(n.text || " ");
+    let bg = cssColor(n.color), fg = "", line = "", lineW = 0;
+    for (const c of n.classes || []) {
+      const k = st.byName[c];
+      if (k) { bg = bg || k.bg; fg = fg || k.fg; line = line || k.line; lineW = lineW || k.lineW; }
+      else bg = bg || autoTint(c);
+    }
+    const base = depth === 0 ? Object.assign({}, st.node, st.root) : st.node;
+    bg = bg || base.bg || ""; fg = fg || base.fg || ""; line = line || base.line || "";
+    const foreign = foreignOf(n, st);
+    const tip = [];
+    if ((n.classes || []).length) tip.push(n.classes.map((c) => (st.byName[c] && st.byName[c].label) || `<<${c}>>`).join(", "));
+    if (foreign.length) { el.classList.add("foreign"); tip.push("Not in the style file: " + foreign.join(", ")); }
+    if (n.comment) tip.push((tip.length ? "\n" : "") + (n.comment.length > 400 ? n.comment.slice(0, 400) + " …" : n.comment));
+    if (tip.length) el.title = tip.join("\n");
+    if (bg && !n.boxless) el.style.background = bg;
+    if (fg) el.style.color = fg;
+    if (line && !n.boxless) el.style.borderColor = line;
+    if (lineW && !n.boxless) el.style.borderWidth = Math.min(4, lineW) + "px";
+    el.innerHTML = html;
+    if (n.comment) { const d = document.createElement("span"); d.className = "cm"; d.dataset.comment = n.id; el.appendChild(d); }
+    nodesEl.appendChild(el);
+    els.set(n.id, el);
+    if (!n.collapsed) n.children.forEach((c) => make(c, depth + 1));
+  })(doc.root, 0);
+
+  // measure
+  for (const [id, el] of els) box.set(id, { w: el.offsetWidth, h: el.offsetHeight, x: 0, y: 0 });
+
+  // layout
+  const sh = new Map();
+  function subH(n) {
+    const b = box.get(n.id);
+    let h = b.h;
+    if (!n.collapsed && n.children.length) {
+      const kids = n.children.reduce((a, c) => a + subH(c), 0) + VGAP * (n.children.length - 1);
+      h = Math.max(h, kids);
+    }
+    sh.set(n.id, h); return h;
+  }
+  function place(n, x, cy, dir, depth) {
+    const b = box.get(n.id);
+    b.x = dir > 0 ? x : x - b.w; b.y = cy - b.h / 2; b.side = dir > 0 ? "right" : "left"; b.depth = depth;
+    if (n.collapsed || !n.children.length) return;
+    let y = cy - (n.children.reduce((a, c) => a + sh.get(c.id), 0) + VGAP * (n.children.length - 1)) / 2;
+    const cx = dir > 0 ? b.x + b.w + HGAP : b.x - HGAP;
+    for (const c of n.children) { const h = sh.get(c.id); place(c, cx, y + h / 2, dir, depth + 1); y += h + VGAP; }
+  }
+  const root = doc.root, rb = box.get(root.id);
+  rb.x = -rb.w / 2; rb.y = -rb.h / 2; rb.side = "root"; rb.depth = 0;
+  if (!root.collapsed) {
+    for (const side of ["right", "left"]) {
+      const kids = root.children.filter((c) => (c.side === "left" ? "left" : "right") === side);
+      if (!kids.length) continue;
+      kids.forEach(subH);
+      const total = kids.reduce((a, c) => a + sh.get(c.id), 0) + VGAP * (kids.length - 1);
+      let y = -total / 2;
+      const dir = side === "right" ? 1 : -1;
+      const x = dir > 0 ? rb.x + rb.w + HGAP * 1.3 : rb.x - HGAP * 1.3;
+      for (const c of kids) { const h = sh.get(c.id); place(c, x, y + h / 2, dir, 1); y += h + VGAP; }
+    }
+  }
+
+  // position + edges + badges
+  let paths = "";
+  for (const [id, el] of els) {
+    const b = box.get(id), n = nodeOf(id);
+    el.style.left = b.x + "px"; el.style.top = b.y + "px";
+    if (n.collapsed && n.children.length) {
+      const badge = document.createElement("span");
+      badge.className = "badge"; badge.textContent = "+" + (C.countNodes(n) - 1);
+      badge.title = "Show the next level"; badge.dataset.expand = id;
+      badge.style[b.side === "left" ? "right" : "left"] = "calc(100% + 6px)";
+      el.appendChild(badge);
+    }
+    const p = parentOf(id);
+    if (p) {
+      const pb = box.get(p.id);
+      const right = b.side === "right";
+      const x1 = right ? pb.x + pb.w : pb.x, y1 = pb.y + pb.h / 2;
+      const x2 = right ? b.x : b.x + b.w, y2 = n.boxless ? b.y + b.h : b.y + b.h / 2;
+      const dx = (x2 - x1) / 2;
+      paths += `<path d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}"/>`;
+    }
+  }
+  edgesEl.innerHTML = paths;
+  drawControls();
+  $("stCount").textContent = C.countNodes(doc.root) + " nodes";
+  applyView();
+  if (!keepView) fit();
+}
+
+function drawControls() {
+  world.querySelectorAll(".ctl").forEach((e) => e.remove());
+  if (!selId || editing) return;
+  const b = box.get(selId); if (!b) return;
+  const n = nodeOf(selId);
+  const mk = (x, side, label) => {
+    const btn = document.createElement("button");
+    btn.className = "ctl"; btn.textContent = "+"; btn.title = label; btn.setAttribute("aria-label", label);
+    btn.style.left = x - 12 + "px"; btn.style.top = b.y + b.h / 2 - 12 + "px";
+    btn.dataset.add = side;
+    world.appendChild(btn);
+  };
+  const off = n.collapsed && n.children.length ? 40 : 16;
+  if (n === doc.root) { mk(b.x + b.w + 16, "right", "Add child on the right"); mk(b.x - 16, "left", "Add child on the left"); }
+  else if (b.side === "left") mk(b.x - off, "", "Add child");
+  else mk(b.x + b.w + off, "", "Add child");
+}
+
+// ------------------------------------------------------------------- view
+function applyView() {
+  world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.s})`;
+  const pct = $("bZoomPct"); if (pct) pct.textContent = Math.round(view.s * 100) + " %";
+}
+function fit() {
+  if (!box.size) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const b of box.values()) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); }
+  const W = canvas.clientWidth, H = canvas.clientHeight, pad = 40;
+  const s = Math.min(1.4, Math.max(0.15, Math.min((W - pad * 2) / (x1 - x0 || 1), (H - pad * 2) / (y1 - y0 || 1))));
+  view.s = s; view.x = W / 2 - ((x0 + x1) / 2) * s; view.y = H / 2 - ((y0 + y1) / 2) * s;
+  applyView();
+}
+const ZMIN = 0.1, ZMAX = 4;
+function zoomAt(f, cx, cy) {
+  const s = Math.min(ZMAX, Math.max(ZMIN, view.s * f));
+  view.x = cx - (cx - view.x) * (s / view.s); view.y = cy - (cy - view.y) * (s / view.s); view.s = s; applyView();
+}
+function ensureVisible(id) {
+  const b = box.get(id); if (!b) return;
+  const W = canvas.clientWidth, H = canvas.clientHeight, m = 30;
+  const sx = b.x * view.s + view.x, sy = b.y * view.s + view.y, sw = b.w * view.s, shh = b.h * view.s;
+  if (sx < m) view.x += m - sx; else if (sx + sw > W - m) view.x -= sx + sw - (W - m);
+  if (sy < m) view.y += m - sy; else if (sy + shh > H - m) view.y -= sy + shh - (H - m);
+  applyView();
+}
+
+// -------------------------------------------------------------- commands
+function select(id, scroll = true) {
+  if (fresh && fresh.id !== id) { settleFresh(); if (id && !idx.has(id)) id = selId; }
+  selId = id;
+  nodesEl.querySelectorAll(".node.sel").forEach((e) => e.classList.remove("sel"));
+  if (id) nodesEl.querySelector(`[data-id="${id}"]`)?.classList.add("sel");
+  drawControls(); refreshPanel();
+  if (id && scroll) ensureVisible(id);
+}
+function balancedSide() {
+  const r = doc.root.children.filter((c) => c.side !== "left").length;
+  const l = doc.root.children.length - r;
+  return l < r ? "left" : "right";
+}
+// ---- a new node stays selected without a name until the user leaves it, so that its name, style and comment
+// ---- can also be entered in the side panel. Everything entered until then is one undo step together with adding it.
+function freshIsBlank() {
+  const n = fresh && nodeOf(fresh.id);
+  return !!n && !n.text.trim() && !n.comment && !n.color && !n.boxless && !(n.classes || []).length && !n.children.length;
+}
+function dropFresh() {
+  const f = fresh, p = parentOf(f.id); fresh = null;
+  if (!p) return;
+  p.children.splice(p.children.indexOf(nodeOf(f.id)), 1); p.collapsed = f.wasCollapsed;
+  undo.pop(); panelUndoPushed = false;
+  reindex(); selId = idx.has(f.back) ? f.back : p.id;
+  afterChange(); changedSinceExport = f.dirty; refreshPanel();
+}
+// called when the user goes on with something else
+function settleFresh() {
+  if (!fresh) return;
+  if (!nodeOf(fresh.id)) { fresh = null; return; }
+  if (freshIsBlank()) { dropFresh(); return; }
+  const n = nodeOf(fresh.id); fresh = null; panelUndoPushed = false;
+  if (!n.text.trim()) { n.text = "New node"; afterChange(); }   // has a style or comment, so it is kept
+}
+function addNew(n, p, insert) {
+  const f = { id: n.id, back: selId, wasCollapsed: p.collapsed, dirty: changedSinceExport };
+  change(() => { insert(); selId = n.id; });
+  fresh = f; panelUndoPushed = true;
+  startEdit(n.id, true);
+}
+function addChild(parentId = selId, side = "") {
+  settleFresh();
+  const p = nodeOf(parentId) || nodeOf(selId) || doc.root;
+  const n = C.makeNode("");
+  addNew(n, p, () => {
+    p.collapsed = false;
+    if (p === doc.root) n.side = side || balancedSide();
+    p.children.push(n);
+  });
+}
+function addSibling() {
+  settleFresh();
+  if (!selId || selId === doc.root.id) return addChild(doc.root.id);
+  const p = parentOf(selId), cur = nodeOf(selId);
+  const n = C.makeNode("");
+  addNew(n, p, () => {
+    if (p === doc.root) n.side = cur.side || "right";
+    p.children.splice(p.children.indexOf(cur) + 1, 0, n);
+  });
+}
+function deleteSel() {
+  if (fresh && fresh.id === selId) { dropFresh(); return; }
+  if (!selId) return;
+  if (selId === doc.root.id) { toast("The central topic cannot be deleted."); return; }
+  const p = parentOf(selId), cur = nodeOf(selId);
+  const sibs = p.children, i = sibs.indexOf(cur);
+  change(() => {
+    sibs.splice(i, 1);
+    selId = (sibs[i] || sibs[i - 1] || p).id;
+  });
+}
+// ---- collapsing: opens one level at a time, so that a big map can be explored step by step (only Expand all opens everything)
+function openOne(n) { n.collapsed = false; n.children.forEach((c) => { c.collapsed = c.children.length > 0; }); }
+// change what is collapsed; `keep` stays where it is on the screen, or the whole map is fitted into the window
+function fold(fn, keep) {
+  const a = keep && box.get(keep.id), y = a && a.y + a.h / 2, x = a && a.x;
+  change(() => {
+    fn();
+    // a selected node that is hidden now hands the selection to the node that was collapsed
+    for (let p = selId && parentOf(selId); p; p = parentOf(p.id)) if (p.collapsed) selId = (keep || doc.root).id;
+  }, { keepView: !!keep });
+  const b = keep && box.get(keep.id);
+  if (a && b) { view.x += (x - b.x) * view.s; view.y += (y - b.y - b.h / 2) * view.s; applyView(); }
+}
+function toggleFold(id = selId) {
+  settleFresh();
+  const n = nodeOf(id); if (!n || !n.children.length) return;
+  fold(() => { if (n.collapsed) openOne(n); else n.collapsed = true; }, n);
+}
+// The level buttons work on the selected branch, or on the whole map if the central topic, an end node or nothing is selected.
+function levelScope() {
+  const n = selId && nodeOf(selId), branch = !!n && n !== doc.root && n.children.length > 0;
+  const top = branch ? n : doc.root, s = { top, branch, max: 0, shown: 0, closed: null, visible: [] };
+  (function w(m, d, vis) {
+    s.max = Math.max(s.max, d);
+    if (vis) {
+      s.visible.push([m, d]); s.shown = Math.max(s.shown, d);
+      if (m.collapsed && m.children.length) s.closed = s.closed === null ? d : Math.min(s.closed, d);
+    }
+    m.children.forEach((c) => w(c, d + 1, vis && !m.collapsed));
+  })(top, 0, true);
+  s.canLess = s.shown > (branch ? 0 : 1);
+  s.canMore = s.closed !== null;
+  return s;
+}
+function changeLevel(step) {
+  settleFresh();
+  const s = levelScope();
+  if (step < 0 ? !s.canLess : !s.canMore) return;
+  fold(() => {
+    if (step === Infinity) (function w(n) { n.collapsed = false; n.children.forEach(w); })(s.top);
+    else for (const [n, d] of s.visible) {
+      if (!n.children.length) continue;
+      if (step > 0) { if (n.collapsed && d === s.closed) openOne(n); }
+      else if (!n.collapsed && d === s.shown - 1) n.collapsed = true;
+    }
+  }, s.branch ? s.top : null);
+}
+function refreshLevels() {
+  const s = levelScope(), from = s.closed !== null && s.closed < s.shown ? s.closed + "–" : "";
+  $("lvText").textContent = `${s.branch ? "Branch" : "Map"}: level ${from}${s.shown} of ${s.max}`;
+  $("bLess").disabled = !s.canLess; $("bMore").disabled = $("bAll").disabled = !s.canMore;
+}
+function moveSel(delta) {
+  if (!selId || selId === doc.root.id) return;
+  const p = parentOf(selId), cur = nodeOf(selId);
+  const group = p === doc.root ? p.children.filter((c) => (c.side === "left") === (cur.side === "left")) : p.children;
+  const gi = group.indexOf(cur), target = group[gi + delta];
+  if (!target) return;
+  (fresh ? (fn) => { fn(); afterChange(); } : change)(() => {
+    const a = p.children.indexOf(cur), b = p.children.indexOf(target);
+    p.children[a] = target; p.children[b] = cur;
+  });
+}
+// move node `id` relative to `targetId`: where = child | before | after
+function moveNode(id, targetId, where, side) {
+  const n = nodeOf(id), t = nodeOf(targetId);
+  if (!n || !t || n === doc.root || isAncestor(id, targetId)) return;
+  change(() => {
+    const op = parentOf(id); op.children.splice(op.children.indexOf(n), 1);
+    if (where === "child") {
+      t.collapsed = false;
+      t.children.push(n);
+      n.side = t === doc.root ? side || "right" : "";
+    } else {
+      const np = parentOf(targetId);
+      const i = np.children.indexOf(t) + (where === "after" ? 1 : 0);
+      np.children.splice(i, 0, n);
+      n.side = np === doc.root ? t.side || "right" : "";
+    }
+    selId = id;
+  });
+}
+
+// ---------------------------------------------------------------- editing
+function startEdit(id, isNew = false, initial = null) {
+  const n = nodeOf(id), b = box.get(id); if (!n || !b) return;
+  editing = { id, isNew };
+  lastDown = null;
+  select(id, true);
+  const ta = document.createElement("textarea");
+  ta.id = "editor"; ta.value = initial !== null ? initial : n.text;
+  ta.setAttribute("aria-label", isNew ? "Name of the new node" : "Node text");
+  if (isNew) ta.placeholder = "New node";
+  ta.style.left = b.x + "px"; ta.style.top = b.y + "px";
+  ta.style.minWidth = Math.max(120, b.w) + "px"; ta.style.minHeight = b.h + "px";
+  world.appendChild(ta);
+  const grow = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; ta.style.width = "auto"; ta.style.width = Math.min(360, Math.max(120, ta.scrollWidth + 4)) + "px"; };
+  ta.addEventListener("input", () => { grow(); $("pText").value = ta.value; });
+  ta.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commitEdit(true); }
+    else if (e.key === "Escape") { e.preventDefault(); commitEdit(false); }
+    else if (e.key === "Tab") { e.preventDefault(); if (isNew && !ta.value.trim()) return; commitEdit(true); addChild(id); }
+  });
+  ta.addEventListener("blur", () => {
+    if (document.activeElement === ta) return;      // only the browser window lost the focus
+    commitEdit(true, true);
+  });
+  drawControls();
+  ta.focus({ preventScroll: true });   // focus at once so no keystroke is lost
+  if (initial === null) ta.select(); else ta.setSelectionRange(ta.value.length, ta.value.length);
+  requestAnimationFrame(grow);
+}
+let lastDown = null;   // the element that was clicked or touched last
+document.addEventListener("pointerdown", (e) => { lastDown = e.target; }, true);
+// `left`: the text box lost the focus because the user clicked something else
+function commitEdit(save, left = false) {
+  if (!editing) return;
+  const ed = editing; editing = null;
+  const ta = $("editor"); const val = ta ? ta.value.replace(/\s+$/g, "") : "";
+  ta?.remove();
+  const n = nodeOf(ed.id);
+  if (!n) { render(); return; }
+  if (ed.isNew && fresh && (!save || !val.trim())) {
+    if (left && !(lastDown && canvas.contains(lastDown))) { render(); refreshPanel(); return; }   // stays selected, see settleFresh
+    if (save) settleFresh(); else dropFresh();
+    if (!left) canvas.focus({ preventScroll: true });
+    return;
+  }
+  if (ed.isNew) fresh = null;
+  panelUndoPushed = false;
+  if (save && val.trim() && val !== n.text) {
+    if (ed.isNew) { n.text = val; afterChange(); }      // add + text count as one undo step
+    else change(() => { n.text = val; });
+  } else { render(); refreshPanel(); }
+  if (!left) canvas.focus({ preventScroll: true });
+}
+
+// ------------------------------------------------------------ side panel
+const SWATCHES = ["", "#FFBBCC", "#FFD8A8", "#FFF3A3", "#C8F0C8", "#BFE3FF", "#D9CCFF", "#E5E5E5"];
+// every style class used on a node or defined by the active style, with usage count, and every colour used
+function mapStyles() {
+  const used = new Map(), colors = new Map(), defs = activeStyle().byName;
+  (function walk(n) {
+    for (const c of n.classes || []) used.set(c, (used.get(c) || 0) + 1);
+    if (n.color) { const k = n.color.toLowerCase(); if (!colors.has(k)) colors.set(k, n.color); }
+    n.children.forEach(walk);
+  })(doc.root);
+  for (const c of Object.keys(defs)) if (!used.has(c)) used.set(c, 0);
+  const classes = [...used.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name, count]) => ({ name, count, bg: (defs[name] && defs[name].bg) || autoTint(name), defined: !!defs[name] }));
+  return { classes, colors: [...colors.values()] };
+}
+// Replacing a button while it is being clicked would swallow the click, so only write real changes.
+function setHtml(el, html) { if (el.lastHtml !== html) { el.innerHTML = html; el.lastHtml = html; } }
+function buildSwatches(n) {
+  const { colors } = mapStyles();
+  const base = new Set(SWATCHES.map((c) => c.toLowerCase()));
+  const all = [...SWATCHES, ...colors.filter((c) => !base.has(c.toLowerCase()) && !base.has(("#" + c.replace(/^#/, "")).toLowerCase()))];
+  const cur = (n && n.color || "").toLowerCase();
+  setHtml($("swatches"), all.map((c) => {
+    const bg = c ? cssColor(c) || "var(--bg)" : "var(--bg)";
+    return `<button class="sw" data-c="${esc(c)}" title="${esc(c || "No colour")}" aria-label="${esc(c || "No colour")}" aria-pressed="${c.toLowerCase() === cur}" style="background:${bg}">${c ? "" : "∅"}</button>`;
+  }).join(""));
+}
+function buildClassList(n) {
+  const mine = new Set(n ? n.classes || [] : []), covered = !!(n && n.color);   // an own colour covers the style
+  const counts = new Map();
+  (function w(x) { for (const c of x.classes || []) counts.set(c, (counts.get(c) || 0) + 1); x.children.forEach(w); })(doc.root);
+  if (isFixed()) {
+    const st = activeStyle();
+    $("lClasses").innerHTML = 'Style <span style="font-weight:400">(one per node; click again to remove)</span>';
+    const rows = st.classes.map((c) => {
+      const sw = `background:${c.bg || "var(--bg)"};${c.line ? "border-color:" + c.line + ";" : ""}${c.lineW ? "border-width:2px;" : ""}`;
+      return `<button class="srow" data-cls="${esc(c.name)}" aria-pressed="${mine.has(c.name) && !covered}" title="${esc(c.desc || c.name)}"><i style="${sw}"></i><span>${esc(c.label || c.name)}</span><em>${counts.get(c.name) || ""}</em></button>`;
+    });
+    const strange = [...mine].filter((c) => !st.byName[c]).map((c) =>
+      `<button class="srow foreign" data-cls="${esc(c)}" aria-pressed="true" title="Not in the style file. Click to remove."><i style="background:${autoTint(c)}"></i><span>&lt;&lt;${esc(c)}&gt;&gt;</span></button>`);
+    setHtml($("clsList"), strange.join("") + rows.join(""));
+    return;
+  }
+  $("lClasses").innerHTML = 'Styles in this map <span style="font-weight:400">(replaces the colour; click again to remove)</span>';
+  setHtml($("clsList"), mapStyles().classes.map((c) =>
+    `<button class="chip" data-cls="${esc(c.name)}" aria-pressed="${mine.has(c.name) && !covered}" title="${c.count} node(s)${c.defined ? "" : ". Not defined in this map, so PlantUML may show it without this colour."}"><i style="background:${c.bg}"></i>${esc(c.name)} <small>${c.count}</small></button>`
+  ).join(""));
+}
+function refreshStylePanel() {
+  const fixed = isFixed(), st = activeStyle();
+  document.body.classList.toggle("fixed", fixed);
+  const sel = $("styleMode");
+  sel.querySelector('[value="standard"]').textContent = stdStyleText === null ? "Standard styles – not found"
+    : "Standard: " + (parseStyleFile(stdStyleText).set.name || STD_STYLE_FILE);
+  sel.querySelector('[value="standard"]').disabled = stdStyleText === null;
+  sel.value = styleCfg.mode;
+  $("bEditStyles").hidden = styleCfg.mode !== "custom";
+  $("bViewStyles").hidden = !fixed;
+  let note;
+  if (styleCfg.mode === "standard") note = fixed ? `${st.classes.length} styles from ${STD_STYLE_FILE}. They can be assigned, not changed.` : `${STD_STYLE_FILE} was not found next to the editor.`;
+  else if (styleCfg.mode === "custom") note = `${st.classes.length} styles from your own file, exported as !include ${includeName()}.`;
+  else note = "Each node can have its own colour or one of the styles in this map.";
+  if (fixed && st.set.desc) note = st.set.desc + " " + note;
+  $("styleNote").textContent = note;
+  const k = countForeign(st);
+  $("foreignNote").hidden = $("bCleanForeign").hidden = !k;
+  $("foreignNote").textContent = `${k} node(s) use colours or styles that are not in the style file (dashed frame).`;
+  $("embedStyles").checked = !!styleCfg.embed;
+}
+let panelUndoPushed = false;
+function refreshPanel() {
+  const n = selId && nodeOf(selId);
+  $("noSel").hidden = $("noSelC").hidden = !!n; $("propForm").hidden = $("commentForm").hidden = !n;
+  $("cDot").hidden = !(n && n.comment);
+  document.body.classList.toggle("mm", $("syntax").value === "mm"); $("bSave").textContent = $("syntax").value === "mm" ? "Save as .mm file" : "Save as .puml file";
+  ["bChild", "bSibling", "bDelete", "bFold"].forEach((b) => ($(b).disabled = !n));
+  $("bDelete").disabled = !n || n === doc.root;
+  $("bFold").disabled = !n || !n.children.length;
+  $("bFold").textContent = n && n.collapsed ? "Expand" : "Collapse";
+  refreshLevels();
+  $("bUndo").disabled = !undo.length; $("bRedo").disabled = !redo.length;
+  if (n) {
+    if (document.activeElement !== $("pText")) $("pText").value = n.text;
+    const isNew = !!fresh && fresh.id === n.id;
+    $("pText").placeholder = isNew ? "New node. Start typing its name right away." : "";
+    $("pText").classList.toggle("fresh", isNew && !n.text.trim());
+    if (document.activeElement !== $("pComment") || $("pComment").dataset.id !== n.id) {
+      $("pComment").value = n.comment || ""; $("pComment").dataset.id = n.id;
+      $("pComment").rows = Math.min(14, Math.max(4, Math.ceil((n.comment || "").split("\n").reduce((a, l) => a + Math.max(1, l.length / 46), 0))));
+    }
+    if (document.activeElement !== $("pColor")) $("pColor").value = n.color;
+    const cc = cssColor(n.color);
+    $("pColorPick").value = /^#[0-9a-f]{6}$/i.test(cc) ? cc : "#ffffff";
+    if (document.activeElement !== $("pClass")) $("pClass").value = (n.classes || []).join(", ");
+    buildClassList(n); if (!isFixed()) buildSwatches(n);
+    $("pBoxless").checked = !!n.boxless;
+    const first = parentOf(n.id) === doc.root;
+    $("sideRow").hidden = !first;
+    $("sLeft").setAttribute("aria-pressed", String(first && n.side === "left"));
+    $("sRight").setAttribute("aria-pressed", String(first && n.side !== "left"));
+    $("pUp").disabled = $("pDown").disabled = n === doc.root;
+  }
+  refreshStylePanel();
+  // export panel
+  const kept = [...(doc.header || []), ...(doc.footer || [])];
+  $("keptBox").hidden = !kept.length;
+  $("keptSum").textContent = `${kept.length} other line(s) from the imported file are kept (title, style, …)`;
+  $("keptPre").textContent = kept.join("\n");
+  if (lastExport !== null) {
+    $("exportNote").textContent = changedSinceExport ? "The map has changed since this code was written. Write it again." : "Up to date with the map.";
+    $("exportNote").classList.toggle("warn", changedSinceExport);
+  }
+}
+function propEdit(fn) { // live edits from the panel; one undo step per field focus
+  const n = nodeOf(selId); if (!n) return;
+  if (!panelUndoPushed) { pushUndo(); panelUndoPushed = true; }
+  fn(n); reindex(); changedSinceExport = true; render(); scheduleSave(); refreshPanel();
+}
+function propCommit() {
+  if (fresh) { const n = nodeOf(fresh.id); if (n && !n.text.trim()) { refreshPanel(); return; } fresh = null; }   // a new node is one step until it has a name
+  panelUndoPushed = false; refreshPanel();
+}
+
+// ---------------------------------------------------------- import/export
+function stripStyleBlocks(lines) {
+  const out = []; let inStyle = false;
+  for (const l of lines || []) {
+    if (!inStyle && /^\s*<style>/i.test(l)) { inStyle = !/<\/style>/i.test(l); continue; }
+    if (inStyle) { if (/<\/style>/i.test(l)) inStyle = false; continue; }
+    out.push(l);
+  }
+  return out;
+}
+const isIncludeOf = (name, line) => new RegExp("^\\s*!include\\s+\\S*" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*$", "i").test(line);
+// in fixed mode the style file replaces <style> blocks: as !include, or embedded
+function exportDoc(embed) {
+  if (!isFixed()) return doc;
+  const name = includeName();
+  const header = stripStyleBlocks(doc.header).filter((l) => !isIncludeOf(name, l));
+  const footer = stripStyleBlocks(doc.footer).filter((l) => !isIncludeOf(name, l));
+  const add = embed ? styleText().replace(/\s+$/, "").split("\n").filter((l) => !/^\s*@(start|end)/i.test(l)) : ["!include " + name];
+  while (header.length && !header[0].trim()) header.shift();
+  return { root: doc.root, header: [...add, ...(header.length ? ["", ...header] : [])], footer };
+}
+// "Orange" -> "#ffa500", for formats that only know hex colours
+function hexColor(c) {
+  const x = document.createElement("canvas").getContext("2d"); x.fillStyle = "#010203"; x.fillStyle = cssColor(c) || "#010203";
+  return x.fillStyle === "#010203" ? "" : x.fillStyle.slice(0, 7);
+}
+function exportCode() {
+  settleFresh();
+  const comments = $("withComments").checked, mm = $("syntax").value === "mm";
+  const code = mm ? M.exportMm(doc, { comments, color: hexColor }) : C.generate(exportDoc(!!styleCfg.embed), { syntax: $("syntax").value, comments });
+  $("sec-code").open = true;          // the result must be visible
+  $("code").value = code; lastExport = code; changedSinceExport = false;
+  markClean(); refreshPanel();
+  return code;
+}
+// options for .mm and .adl files appear as soon as the text is one
+let mmSeen = "";
+const langNames = (() => { try { return new Intl.DisplayNames(["en"], { type: "language" }); } catch (e) { return null; } })();
+function langName(code) { try { return (langNames && langNames.of(code)) || code; } catch (e) { return code; } }
+const showImpErr = (text) => { $("impErr").textContent = text; $("impErr").hidden = !text; };
+function checkMm() {
+  const src = $("impText").value, adl = A.isAdl(src), mm = !adl && M.isMm(src);
+  $("mmOpts").hidden = !mm && !adl; $("adlRow").hidden = !adl; $("mmEhrRow").hidden = adl;
+  if (!mm && !adl) { mmSeen = ""; return; }
+  if (src === mmSeen) return;
+  mmSeen = src;
+  if (adl) {   // one ADL file holds all translations
+    showImpErr(""); $("adlLang").textContent = "";
+    try {
+      const all = A.languages(src);
+      for (const l of all) $("adlLang").add(new Option(langName(l) + (l === all[0] && all.length > 1 ? " (original)" : ""), l));
+      $("adlLang").value = all.includes("en") ? "en" : all[0];
+      $("mmWhy").textContent = `Detected: openEHR archetype (ADL) in ${all.length} language${all.length === 1 ? "" : "s"}.`;
+    } catch (e) { $("mmOpts").hidden = true; showImpErr(e.message); }
+    return;
+  }
+  const why = M.detectOpenEhr(src);
+  $("mmEhr").checked = !!why;
+  $("mmWhy").textContent = why ? "Detected: " + why + "." : "Not detected as an openEHR archetype. It will be read as a normal mindmap.";
+}
+// Import and New replace the map. Ask first if it has changes that were not exported.
+let afterAsk = null;
+function askFirst(action, title, question, button) {
+  settleFresh();
+  if (!hasUnexported()) { action(); return; }
+  afterAsk = { action };
+  $("hUn").textContent = title; $("unText").textContent = "You have made changes to this map without exporting the code. " + question;
+  $("unGo").textContent = button;
+  $("dlgUnsaved").showModal();
+}
+const askImport = () => askFirst(openImport, "Import a new map?", "Are you sure you want to import a new map?", "Import a new map");
+const askNew = () => askFirst(newMap, "Start a new map?", "Are you sure you want to start a new map?", "Start a new map");
+function newMap() {
+  change(() => { const r = C.makeNode("Central topic"); doc = { root: r, header: [], footer: [] }; selId = r.id; }, { keepView: false });
+  lastExport = null; $("code").value = ""; markClean();
+  toast("New map started. Undo brings the previous map back.");
+}
+function openImport() {
+  $("impErr").hidden = true; mmSeen = ""; checkMm();
+  $("impFile").value = "";
+  $("dlgImport").showModal(); $("impText").focus();
+}
+function doImport() {
+  const src = $("impText").value, adl = A.isAdl(src), mm = !adl && M.isMm(src);
+  if (!mm && !adl && !/^\s*(\*|\+|-|#)/m.test(src)) { $("impErr").textContent = "No mindmap nodes found. Lines must start with *, +, − or #."; $("impErr").hidden = false; return; }
+  let p;
+  if (adl) { try { p = A.importAdl(src, { language: $("adlLang").value, comments: $("mmComments").checked }); } catch (e) { showImpErr("The archetype could not be read. " + e.message); return; } }
+  else p = mm ? M.importMm(src, { openEhr: $("mmEhr").checked, comments: $("mmComments").checked }) : C.parse(src);
+  if (!p) { $("impErr").textContent = "This .mm file contains no nodes."; $("impErr").hidden = false; return; }
+  const reduced = reduceToOneStyle(p.root);
+  change(() => { doc = { root: p.root, header: p.header, footer: p.footer }; selId = p.root.id; }, { keepView: false });
+  markClean();
+  lastExport = null; $("code").value = ""; $("exportNote").textContent = "The text box is empty until you write the code."; $("exportNote").classList.remove("warn");
+  if (["indented", "orgmode", "arithmetic"].includes(p.syntax)) $("syntax").value = p.syntax;
+  $("dlgImport").close();
+  fit();
+  toast(`Imported ${C.countNodes(p.root)} nodes.` + reducedMsg(reduced) + (p.warnings.length ? " Note: " + p.warnings.join(" ") : ""), p.warnings.length || reduced ? 7000 : 2600);
+}
+async function copyCode() {
+  const code = $("code").value || exportCode();
+  try { await navigator.clipboard.writeText(code); toast("Code copied."); }
+  catch (e) { $("code").focus(); $("code").select(); toast("Copy was blocked. The code is selected: press Ctrl+C."); }
+}
+
+// ------------------------------------------------------------ export window
+// The window shows the two export sections of the side panel themselves, not copies. They go back when it closes.
+const EXPORT_SECS = ["sec-code", "sec-image"];
+let secsWereOpen = null;        // open or closed state in the side panel, while the window is open
+function openExport() {
+  settleFresh();
+  if ($("dlgExport").open) return;
+  secsWereOpen = EXPORT_SECS.map((id) => $(id).open);
+  $("dlgExport").showModal();
+  EXPORT_SECS.forEach((id) => { $("expBody").append($(id)); $(id).open = true; });
+  $("bWrite").focus();
+}
+function restoreExport() {
+  if (!secsWereOpen || $("dlgExport").open) return;
+  EXPORT_SECS.forEach((id, i) => { document.querySelector("aside").append($(id)); $(id).open = secsWereOpen[i]; });
+  secsWereOpen = null;
+}
+function closeExport() { $("dlgExport").close(); restoreExport(); }   // the close event alone would come too late for what follows
+
+const inFrame = window.self !== window.top;   // downloads may be blocked there
+const fileBase = () => doc.root.text.replace(/[*\n]+/g, " ").replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "mindmap";
+function saveBlob(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// ------------------------------------------------------------ PlantUML image
+let engine = null;
+let image = null;               // the finished image in the preview: { format, blob, url }
+let previewRun = 0;             // a result that arrives for an older run is ignored
+function clearPreview() {
+  previewRun++;
+  if (image && image.url) URL.revokeObjectURL(image.url);
+  image = null;
+  $("prevOut").textContent = $("prevMsg").textContent = "";
+  $("prevSave").disabled = $("prevCopy").disabled = true;
+}
+// The SVG as a PNG with white background, at twice its size. Browsers limit the canvas size, so very large maps get less.
+async function svgToPng(svg) {
+  const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
+  const vb = (root.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+  const size = (name, i) => { const v = root.getAttribute(name) || ""; return (/^[\d.]+(px)?$/.test(v) && parseFloat(v)) || vb[i]; };
+  const w = size("width", 2), h = size("height", 3);
+  if (!(w > 0 && h > 0)) throw new Error("the image has no size");
+  root.setAttribute("width", w); root.setAttribute("height", h);
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)], { type: "image/svg+xml" }));
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    for (const area of [100e6, 16e6]) {   // the second try is for phones and tablets
+      const scale = Math.min(2, 16384 / w, 16384 / h, Math.sqrt(area / (w * h)));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.floor(w * scale)); c.height = Math.max(1, Math.floor(h * scale));
+      const g = c.getContext("2d");
+      if (!g) continue;
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise((done) => c.toBlob(done, "image/png"));
+      if (blob) return { blob, shownWidth: w, width: c.width, height: c.height, reduced: scale < 2 };
+    }
+    throw new Error("the map is too large");
+  } finally { URL.revokeObjectURL(url); }
+}
+async function showImage(svg, format, note) {
+  const run = previewRun;
+  if (format === "svg") {
+    $("prevOut").innerHTML = svg;
+    image = { format, blob: new Blob([svg], { type: "image/svg+xml;charset=utf-8" }) };
+  } else {
+    let png;
+    try { png = await svgToPng(svg); }
+    catch (e) { if (run === previewRun) $("prevNote").textContent = "The PNG could not be created (" + e.message + "). Render SVG works for maps of any size."; return; }
+    if (run !== previewRun) return;
+    image = { format, blob: png.blob, url: URL.createObjectURL(png.blob) };
+    const img = new Image(); img.alt = "The map as drawn by PlantUML"; img.width = Math.round(png.shownWidth); img.src = image.url;
+    $("prevOut").append(img);
+    note = `${png.width} × ${png.height} pixels. ` + (png.reduced ? "This map is very large, so the PNG has a lower resolution. An SVG stays sharp. " : "") + note;
+  }
+  $("prevNote").textContent = note;
+  $("prevSave").disabled = $("prevCopy").disabled = false;
+}
+async function copyPng() {
+  if (!image) return;
+  const run = previewRun, say = (text) => { if (run === previewRun) $("prevMsg").textContent = text; };
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": image.blob })]); say("Image copied."); }
+  catch (e) { say("Copying images is blocked here. Use Save PNG."); }
+}
+async function preview(format) {
+  settleFresh();
+  clearPreview();
+  const run = previewRun;
+  $("hPrev").textContent = "PlantUML image (" + format.toUpperCase() + ")";
+  $("prevSave").textContent = "Save " + format.toUpperCase(); $("prevCopy").hidden = format !== "png";
+  $("prevNote").textContent = "Loading the PlantUML engine (about 3 MB, only the first time)…";
+  $("dlgPreview").showModal();
+  try {
+    if (!engine) {
+      // Graphviz (viz-global.js) is not loaded: PlantUML lays out mindmaps itself
+      engine = await import(PLANTUML_CDN + "plantuml.js");
+    }
+    if (run !== previewRun) return;
+    let code = C.generate(exportDoc(true), { comments: false });   // the image always embeds the style file
+    const inc = code.split("\n").filter((l) => /^\s*!include/i.test(l));
+    if (inc.length) code = code.split("\n").filter((l) => !/^\s*!include/i.test(l)).join("\n");
+    $("prevNote").textContent = "Rendering…";
+    engine.renderToString(code.split("\n"), (svg) => {
+      if (run !== previewRun) return;
+      showImage(svg, format, "Rendered by PlantUML in your browser." + (inc.length ? " Included files (!include) are not available here, so their styles are missing." : ""));
+    }, (err) => { if (run === previewRun) $("prevNote").textContent = "PlantUML reported an error: " + err; },
+    { maxSvgSize: 0 });   // no size limit, large maps exceed the default of 8192 px
+  } catch (e) {
+    if (run === previewRun) $("prevNote").textContent = "The PlantUML engine could not be loaded (" + e.message + "). Check your internet connection, or paste the exported code into any PlantUML viewer.";
+  }
+}
+
+// ------------------------------------------------------------ interaction
+let drag = null, pan = null;
+function capture(id) { try { canvas.setPointerCapture(id); } catch (err) { /* pointer already gone */ } }
+// two-finger pinch on touch screens
+const touches = new Map(); let pinch = null;
+function pinchState() {
+  const [a, b] = [...touches.values()], r = canvas.getBoundingClientRect();
+  return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
+}
+function cancelDragPan() {
+  if (drag && drag.on) { drag.ghost.remove(); drag.el.classList.remove("dragging"); showDrop(null); }
+  drag = null; if (pan) canvas.classList.remove("panning"); pan = null;
+}
+canvas.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "touch") {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) { cancelDragPan(); const p = pinchState(); pinch = { d0: p.d, s0: view.s, mx: p.mx, my: p.my, vx: view.x, vy: view.y }; capture(e.pointerId); return; }
+    if (touches.size > 2) return;
+  }
+  if (e.button !== 0 || e.target.closest("#editor") || e.target.closest("#zoombar")) return;
+  const add = e.target.closest(".ctl");
+  if (add) { e.preventDefault(); addChild(selId, add.dataset.add); return; }
+  const dot = e.target.closest("[data-comment]");
+  if (dot) {   // the dot opens the comment in the side panel
+    e.preventDefault(); if (editing) commitEdit(true);
+    select(dot.dataset.comment, false); $("sec-comment").open = true;
+    $("pComment").focus({ preventScroll: true }); $("sec-comment").scrollIntoView({ block: "nearest" }); return;
+  }
+  const badge = e.target.closest("[data-expand]");
+  if (badge) { e.preventDefault(); toggleFold(badge.dataset.expand); return; }
+  const el = e.target.closest(".node");
+  if (el) {
+    if (editing) commitEdit(true);
+    select(el.dataset.id, false);
+    if (!idx.has(el.dataset.id)) return;
+    drag = { id: el.dataset.id, el: nodesEl.querySelector(`[data-id="${el.dataset.id}"]`), sx: e.clientX, sy: e.clientY, on: false };
+    capture(e.pointerId);
+  } else {
+    if (editing) commitEdit(true); else settleFresh();
+    pan = { sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
+    capture(e.pointerId); canvas.classList.add("panning");
+  }
+  canvas.focus({ preventScroll: true });
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && touches.size >= 2) {
+    const p = pinchState();
+    const s = Math.min(ZMAX, Math.max(ZMIN, pinch.s0 * p.d / pinch.d0));
+    // keep the point under the starting midpoint under the fingers, and follow their movement
+    view.x = p.mx - (pinch.mx - pinch.vx) * (s / pinch.s0); view.y = p.my - (pinch.my - pinch.vy) * (s / pinch.s0); view.s = s;
+    applyView(); return;
+  }
+  if (pan) {
+    pan.moved = pan.moved || Math.abs(e.clientX - pan.sx) + Math.abs(e.clientY - pan.sy) > 3;
+    view.x = pan.vx + e.clientX - pan.sx; view.y = pan.vy + e.clientY - pan.sy; applyView(); return;
+  }
+  if (!drag) return;
+  if (!drag.on) {
+    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) < 6 || drag.id === doc.root.id) return;
+    drag.on = true;
+    const g = drag.el.cloneNode(true); g.classList.add("ghost"); g.classList.remove("sel");
+    g.style.left = g.style.top = "0"; g.style.transform = `scale(${view.s})`; g.style.transformOrigin = "0 0";
+    document.body.appendChild(g); drag.ghost = g;
+    drag.el.classList.add("dragging");
+    world.querySelectorAll(".ctl").forEach((x) => x.remove());
+  }
+  drag.ghost.style.left = e.clientX + 8 + "px"; drag.ghost.style.top = e.clientY + 8 + "px";
+  drag.drop = findDrop(e.clientX, e.clientY);
+  showDrop(drag.drop);
+});
+function findDrop(cx, cy) {
+  const hit = document.elementsFromPoint(cx, cy).find((x) => x.classList?.contains("node") && !x.classList.contains("ghost"));
+  if (!hit) return null;
+  const tid = hit.dataset.id;
+  if (isAncestor(drag.id, tid)) return null;
+  const r = hit.getBoundingClientRect(), t = nodeOf(tid);
+  if (t === doc.root) return { tid, where: "child", side: cx < r.left + r.width / 2 ? "left" : "right", el: hit };
+  const f = (cy - r.top) / r.height;
+  return { tid, where: f < 0.28 ? "before" : f > 0.72 ? "after" : "child", el: hit };
+}
+function showDrop(d) {
+  nodesEl.querySelectorAll(".drop-child").forEach((x) => x.classList.remove("drop-child"));
+  world.querySelectorAll(".dropline").forEach((x) => x.remove());
+  if (!d) return;
+  if (d.where === "child") { d.el.classList.add("drop-child"); return; }
+  const b = box.get(d.tid), line = document.createElement("div");
+  line.className = "dropline"; line.style.left = b.x + "px"; line.style.width = b.w + "px";
+  line.style.top = (d.where === "before" ? b.y - VGAP / 2 - 1.5 : b.y + b.h + VGAP / 2 - 1.5) + "px";
+  world.appendChild(line);
+}
+function endPointer(e) {
+  if (e && touches.has(e.pointerId)) {
+    touches.delete(e.pointerId);
+    if (pinch) { if (touches.size < 2) pinch = null; return; }
+  }
+  if (pan) { canvas.classList.remove("panning"); if (!pan.moved) select(null, false); pan = null; }
+  if (drag) {
+    const d = drag; drag = null;
+    if (d.on) {
+      d.ghost.remove(); d.el.classList.remove("dragging"); showDrop(null);
+      if (d.drop) moveNode(d.id, d.drop.tid, d.drop.where, d.drop.side); else render();
+    }
+  }
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+canvas.addEventListener("dblclick", (e) => {
+  const el = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.classList?.contains("node"));
+  if (el) startEdit(el.dataset.id);
+});
+// Scroll / two-finger swipe moves the map. Pinch on a trackpad arrives as wheel + ctrlKey
+// (Chrome, Edge, Firefox) or as gesture events (Safari); Ctrl/Cmd + mouse wheel zooms too.
+canvas.addEventListener("wheel", (e) => {
+  if (e.target.closest("#zoombar")) return;
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+  const dx = e.deltaX * unit, dy = e.deltaY * unit;
+  if (e.ctrlKey || e.metaKey) {
+    const step = Math.max(-40, Math.min(40, dy));          // pinch sends small steps, a mouse wheel large ones
+    zoomAt(Math.exp(-step * 0.01), e.clientX - r.left, e.clientY - r.top);
+  } else { view.x -= dx; view.y -= dy; applyView(); }
+}, { passive: false });
+let gesture = null;   // Safari (macOS) trackpad pinch
+canvas.addEventListener("gesturestart", (e) => { e.preventDefault(); gesture = { s0: view.s }; }, { passive: false });
+canvas.addEventListener("gesturechange", (e) => {
+  e.preventDefault(); if (!gesture) return;
+  const r = canvas.getBoundingClientRect();
+  const target = Math.min(ZMAX, Math.max(ZMIN, gesture.s0 * e.scale));
+  zoomAt(target / view.s, (e.clientX ?? r.left + r.width / 2) - r.left, (e.clientY ?? r.top + r.height / 2) - r.top);
+}, { passive: false });
+canvas.addEventListener("gestureend", (e) => { e.preventDefault(); gesture = null; }, { passive: false });
+
+function navigate(key) {
+  const n = nodeOf(selId);
+  if (!n) { select(doc.root.id); return; }
+  const side = sideOf(n), p = parentOf(n.id);
+  const kids = (sd) => (n === doc.root ? n.children.filter((c) => (c.side === "left" ? "left" : "right") === sd) : n.children);
+  const goOut = (sd) => { if (n.collapsed) return; const k = kids(sd); if (k.length) select(k[0].id); };
+  if (key === "ArrowRight") { if (side === "left") select(p.id); else goOut("right"); }
+  else if (key === "ArrowLeft") { if (side === "right") select(p.id); else goOut("left"); }
+  else if (p) {
+    const sibs = p === doc.root ? p.children.filter((c) => (c.side === "left") === (n.side === "left")) : p.children;
+    const i = sibs.indexOf(n), t = sibs[i + (key === "ArrowDown" ? 1 : -1)];
+    if (t) select(t.id);
+  }
+}
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("dialog") || editing) return;
+  const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === "z" && !inField) { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; }
+  if (mod && e.key.toLowerCase() === "y" && !inField) { e.preventDefault(); doRedo(); return; }
+  if (mod && !inField && ["+", "=", "-", "0"].includes(e.key)) {
+    e.preventDefault();
+    if (e.key === "0") fit(); else zoomAt(e.key === "-" ? 1 / 1.2 : 1.2, canvas.clientWidth / 2, canvas.clientHeight / 2);
+    return;
+  }
+  // a new node without a name: typing names it, wherever the focus is
+  if (fresh && !inField && !mod && !e.altKey && fresh.id === selId && !nodeOf(fresh.id).text.trim()) {
+    const onButton = e.target.closest("button,summary,a");
+    if (e.key.length === 1 && e.key !== " ") { e.preventDefault(); startEdit(fresh.id, true, e.key); return; }
+    if (!onButton && ["Tab", "Enter", "F2"].includes(e.key)) { e.preventDefault(); startEdit(fresh.id, true); return; }
+  }
+  if (inField || mod || e.altKey && !/Arrow(Up|Down)/.test(e.key)) return;
+  if (e.target !== canvas && e.target !== document.body) return;   // e.g. a focused toolbar button
+  switch (e.key) {
+    case "Tab": e.preventDefault(); if (selId) addChild(); break;
+    case "Enter": e.preventDefault(); if (selId) addSibling(); break;
+    case "F2": e.preventDefault(); if (selId) startEdit(selId); break;
+    case "Delete": case "Backspace": e.preventDefault(); deleteSel(); break;
+    case " ": e.preventDefault(); toggleFold(); break;
+    case "Escape": select(null, false); break;
+    case "ArrowUp": case "ArrowDown":
+      e.preventDefault(); if (e.shiftKey) changeLevel(e.key === "ArrowUp" ? -1 : 1); else if (e.altKey) moveSel(e.key === "ArrowUp" ? -1 : 1); else navigate(e.key); break;
+    case "ArrowLeft": case "ArrowRight": e.preventDefault(); navigate(e.key); break;
+    default:
+      if (selId && e.key.length === 1) { e.preventDefault(); startEdit(selId, false, e.key); }
+  }
+});
+
+// toolbar
+$("bNew").onclick = askNew;
+$("bImport").onclick = askImport;
+$("unCancel").onclick = () => $("dlgUnsaved").close();
+$("unExport").onclick = () => { $("dlgUnsaved").close(); exportCode(); toast("Code written to the side panel. Copy it, then press " + (afterAsk.action === newMap ? "New" : "Import") + " again.", 5000); };
+$("unGo").onclick = () => { $("dlgUnsaved").close(); afterAsk.action(); };
+$("bExport").onclick = openExport;
+$("expClose").onclick = closeExport;
+$("dlgExport").addEventListener("click", (e) => { if (e.target === $("dlgExport")) closeExport(); });   // click beside the window
+$("dlgExport").addEventListener("close", restoreExport);   // Escape
+$("bWrite").onclick = () => { closeExport(); exportCode(); $("code").scrollIntoView({ block: "nearest" }); toast("Code written to the side panel."); };
+$("bUndo").onclick = doUndo; $("bRedo").onclick = doRedo;
+$("bChild").onclick = () => addChild();
+$("bSibling").onclick = addSibling;
+$("bDelete").onclick = deleteSel;
+$("bFold").onclick = () => toggleFold();
+$("bLess").onclick = () => changeLevel(-1);
+$("bMore").onclick = () => changeLevel(1);
+$("bAll").onclick = () => changeLevel(Infinity);
+// GitHub repository of this editor. Left empty, it is worked out from a GitHub Pages address
+// (https://<user>.github.io/<repository>/). Fill it in if you host the editor elsewhere.
+const REPOSITORY = "";
+function repoUrl(loc = location) {
+  if (REPOSITORY) return REPOSITORY.replace(/\/+$/, "");
+  const m = loc.hostname.match(/^([a-z0-9-]+)\.github\.io$/i); if (!m) return "";
+  const first = loc.pathname.split("/")[1] || "";
+  const repo = /^[\w.-]+$/.test(first) && !/\.html?$/i.test(first) ? first : m[0];
+  return `https://github.com/${m[1]}/${repo}`;
+}
+(function setupGithub() {
+  const url = repoUrl();
+  document.querySelectorAll("[data-gh]").forEach((a) => { if (url) { a.href = url + a.dataset.gh; a.target = "_blank"; a.rel = "noopener"; } });
+  $("fbNone").hidden = !!url; $("srcRow").hidden = !url;
+  if (url) { $("srcLink").href = url; $("srcLink").textContent = url.replace("https://", ""); }
+  $("bGithub").onclick = () => { if (url) window.open(url, "_blank", "noopener"); else showInfo("feedback", true); };
+  $("bFeedback").onclick = () => showInfo("feedback", true);
+})();
+
+// information window with tabs
+const infoTabs = ["about", "use", "licence", "feedback"];
+function showInfo(tab, focus) {
+  for (const t of infoTabs) {
+    const on = t === tab, b = $("tab-" + t);
+    b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("pane-" + t).hidden = !on;
+    if (on) { $("pane-" + t).scrollTop = 0; }
+  }
+  if (!$("dlgAbout").open) $("dlgAbout").showModal();
+  if (focus) $("tab-" + tab).focus();
+}
+infoTabs.forEach((t, i) => {
+  $("tab-" + t).onclick = () => showInfo(t);
+  $("tab-" + t).onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); showInfo(infoTabs[(i + d + infoTabs.length) % infoTabs.length], true); } };
+});
+$("bInfo").onclick = () => showInfo("about", true);
+$("bAbout").onclick = () => showInfo("licence", true);
+$("dlgAbout").addEventListener("click", (e) => { if (e.target === $("dlgAbout")) $("dlgAbout").close(); });   // click beside the window
+$("aboutClose").onclick = () => $("dlgAbout").close();
+$("bFit").onclick = fit;
+$("bZoomPct").onclick = () => zoomAt(1 / view.s, canvas.clientWidth / 2, canvas.clientHeight / 2);
+$("bZoomIn").onclick = () => zoomAt(1.2, canvas.clientWidth / 2, canvas.clientHeight / 2);
+$("bZoomOut").onclick = () => zoomAt(1 / 1.2, canvas.clientWidth / 2, canvas.clientHeight / 2);
+$("bCopy").onclick = () => { closeExport(); copyCode(); };
+$("bPng").onclick = () => { closeExport(); preview("png"); };
+$("bSvg").onclick = () => { closeExport(); preview("svg"); };
+$("prevSave").onclick = () => { if (image) { const name = fileBase() + "." + image.format; saveBlob(image.blob, name); $("prevMsg").textContent = inFrame ? "If no download starts here, open the editor in its own browser tab." : "Saved as " + name; } };
+$("prevCopy").onclick = copyPng;
+$("dlgPreview").addEventListener("close", () => { if (!$("dlgPreview").open) clearPreview(); });
+$("prevClose").onclick = () => $("dlgPreview").close();
+$("prevOut").onclick = () => $("prevOut").classList.toggle("fit");
+$("bDropKept").onclick = () => change(() => { doc.header = []; doc.footer = []; });
+$("syntax").onchange = () => { scheduleSave(); if (lastExport !== null) exportCode(); else refreshPanel(); };
+$("withComments").onchange = () => { if (lastExport !== null) exportCode(); };
+$("bSave").onclick = () => {
+  closeExport();
+  const code = exportCode(), mm = $("syntax").value === "mm", name = fileBase() + (mm ? ".mm" : ".puml");   // always the current map
+  saveBlob(new Blob([code], { type: mm ? "application/xml" : "text/plain;charset=utf-8" }), name);
+  toast(inFrame ? "If no download starts here, copy the code and save it as " + name : "Saved as " + name, 5000);
+};
+$("embedStyles").onchange = () => { styleCfg.embed = $("embedStyles").checked; saveStyleCfg(); if (lastExport !== null) exportCode(); };
+$("styleMode").onchange = () => {
+  const m = $("styleMode").value;
+  if (m === "custom" && !styleCfg.customText.trim()) { openStyles(); return; }   // chosen only when a file is there
+  setStyleMode(m);
+};
+function openStyles() {
+  $("styText").value = styleCfg.customText; $("styName").value = styleCfg.customName || OWN_STYLE_FILE;
+  $("styErr").hidden = true; $("styFile").value = ""; $("dlgStyles").showModal(); $("styText").focus();
+}
+$("bEditStyles").onclick = openStyles;
+$("styFile").onchange = async (e) => { const f = e.target.files[0]; if (f) { $("styText").value = await f.text(); if (/\.iuml$/i.test(f.name)) $("styName").value = f.name; } };
+$("styCancel").onclick = () => $("dlgStyles").close();
+$("dlgStyles").addEventListener("close", refreshPanel);   // after Cancel or Escape, the box shows the current style set again
+$("styGo").onclick = () => {
+  const t = $("styText").value, n = parseStyleFile(t).classes.length;
+  if (!n) { $("styErr").textContent = "No style classes found. A class looks like .green { BackgroundColor #C8F0C8 }."; $("styErr").hidden = false; return; }
+  const name = $("styName").value.trim() || OWN_STYLE_FILE;
+  if (/\s/.test(name)) { $("styErr").textContent = "The file name must not contain spaces."; $("styErr").hidden = false; return; }
+  styleCfg.customText = t; styleCfg.customName = name;
+  $("dlgStyles").close();
+  setStyleMode("custom");
+  toast(`${n} styles loaded.`);
+};
+$("bViewStyles").onclick = () => { $("viewPre").textContent = styleText(); $("hView").textContent = "Style file: " + includeName(); $("dlgView").showModal(); };
+$("viewClose").onclick = () => $("dlgView").close();
+$("bCleanForeign").onclick = () => {
+  const st = activeStyle();
+  change(() => { (function w(n) { n.color = ""; n.boxless = false; n.classes = (n.classes || []).filter((c) => st.byName[c]); n.children.forEach(w); })(doc.root); });
+  toast("Removed colours and styles that are not in the style file. Undo brings them back.");
+};
+
+// light or dark: follows the system until the button is used, then remembered in this browser (applied early in <head>)
+const THEME_STORE = "planted-mindmaps/theme";
+const sysDark = window.matchMedia("(prefers-color-scheme: dark)");
+const isDark = () => (document.documentElement.dataset.theme || (sysDark.matches ? "dark" : "light")) === "dark";
+const ICON = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block">${d}</svg>`;
+const MOON = ICON('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>');
+const SUN = ICON('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
+function showTheme() {
+  const b = $("bTheme"), label = isDark() ? "Switch to light mode" : "Switch to dark mode";
+  b.innerHTML = isDark() ? SUN : MOON; b.title = label; b.setAttribute("aria-label", label);
+}
+$("bTheme").onclick = () => {
+  const t = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem(THEME_STORE, t); } catch (e) { /* ignore */ }
+  showTheme();
+};
+sysDark.addEventListener("change", showTheme);
+showTheme();
+
+// collapsible side panel sections, remembered in this browser
+const PANEL_STORE = "planted-mindmaps/panels/v1";
+const secs = [...document.querySelectorAll(".sec")];
+try { const o = JSON.parse(localStorage.getItem(PANEL_STORE) || "{}"); secs.forEach((d) => { if (d.dataset.sec in o) d.open = !!o[d.dataset.sec]; }); } catch (e) { /* ignore */ }
+secs.forEach((d) => d.addEventListener("toggle", () => {
+  if ($("dlgExport").open) return;   // the export window opens its sections only for a moment
+  try { localStorage.setItem(PANEL_STORE, JSON.stringify(Object.fromEntries(secs.map((x) => [x.dataset.sec, x.open])))); } catch (e) { /* ignore */ }
+}));
+
+// import dialog, and files dropped on the window
+$("impGo").onclick = doImport;
+$("impCancel").onclick = () => $("dlgImport").close();
+$("impFile").onchange = async (e) => { const f = e.target.files[0]; if (f) { $("impText").value = await f.text(); showImpErr(""); checkMm(); } };
+$("impText").addEventListener("input", () => { showImpErr(""); checkMm(); });
+document.addEventListener("dragover", (e) => { if (e.dataTransfer?.types?.includes("Files")) e.preventDefault(); });
+document.addEventListener("drop", async (e) => {
+  const f = e.dataTransfer?.files?.[0]; if (!f) return;
+  e.preventDefault(); $("impText").value = await f.text(); askImport();
+});
+
+// side panel fields. A node has either an own colour or a style: choosing one replaces the other.
+function setColor(c) { propEdit((n) => { n.color = c; if (c) n.classes = []; }); }
+$("clsList").onclick = (e) => {
+  const b = e.target.closest(".chip,.srow"); if (!b) return;
+  const c = b.dataset.cls;
+  // one style per node, and no own colour that would cover it
+  propEdit((n) => { n.classes = !n.color && (n.classes || []).includes(c) ? n.classes.filter((x) => x !== c) : [c]; n.color = ""; });
+  propCommit();
+};
+$("swatches").onclick = (e) => { const b = e.target.closest(".sw"); if (b) { setColor(b.dataset.c); propCommit(); } };
+$("pText").addEventListener("input", () => propEdit((n) => (n.text = $("pText").value)));
+$("pComment").addEventListener("input", () => propEdit((n) => (n.comment = $("pComment").value.trim() ? $("pComment").value : "")));
+$("pText").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("pText").blur(); } });
+$("pColor").addEventListener("input", () => setColor($("pColor").value.trim()));
+$("pColorPick").addEventListener("input", () => setColor($("pColorPick").value.toUpperCase()));
+$("pColorClear").onclick = () => { setColor(""); propCommit(); };
+$("pClass").addEventListener("input", () => propEdit((n) => { n.classes = [$("pClass").value.split(",")[0].trim().replace(/[<>]/g, "")].filter(Boolean); if (n.classes.length) n.color = ""; }));
+$("pBoxless").onchange = () => { propEdit((n) => (n.boxless = $("pBoxless").checked)); propCommit(); };
+$("sLeft").onclick = () => { propEdit((n) => (n.side = "left")); propCommit(); };
+$("sRight").onclick = () => { propEdit((n) => (n.side = "right")); propCommit(); };
+$("pUp").onclick = () => moveSel(-1);
+$("pDown").onclick = () => moveSel(1);
+["pText", "pComment", "pColor", "pColorPick", "pClass"].forEach((id) => $(id).addEventListener("blur", propCommit));
+
+let lastSize = null;   // keep the map centred when the canvas changes size
+new ResizeObserver(() => {
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (lastSize) { view.x += (W - lastSize.W) / 2; view.y += (H - lastSize.H) / 2; }
+  lastSize = { W, H }; applyView();
+}).observe(canvas);
+
+// --------------------------------------------------------------------- boot
+load();
+loadStyleCfg();
+reindex();
+selId = doc.root.id;
+render(false);
+refreshPanel();
+fetchStandardStyle().then(() => {
+  let m = styleCfg.mode;
+  if (m === "custom" && !styleCfg.customText.trim()) m = "";
+  if (!m) m = stdStyleText !== null ? "standard" : "none";          // first visit, or nothing usable remembered
+  else if (m === "standard" && stdStyleText === null) {
+    m = "none"; toast(STD_STYLE_FILE + " was not found next to the editor. Switched to free styling.", 5000);
+  }
+  setStyleMode(m, true);
+});
+}
+</script>
+</body>
+</html>
