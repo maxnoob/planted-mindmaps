@@ -266,7 +266,7 @@ dialog h2{margin:0 0 10px;font-size:17px}
 #toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:9px 14px;border-radius:8px;font-size:13px;max-width:min(640px,92vw);opacity:0;pointer-events:none;transition:opacity .2s;z-index:100}
 #toast.on{opacity:1}
 </style>
-<footer id="status"><span id="stCount"></span><span id="stSaved"></span><span>Your map is stored only in this browser.</span><span id="legal">© 2026 Fabian Max Bürki (<a href="https://github.com/maxnoob" target="_blank" rel="noopener">@maxnoob</a>) · Free software under the GNU GPL v3, without warranty · <button id="bAbout">Licence</button> · <button id="bFeedback">Feedback</button></span></footer>
+<footer id="status"><span id="stCount"></span><span id="stSaved"></span><span>Your map is stored only in this browser.</span><span id="legal"><span data-version></span> · © 2026 Fabian Max Bürki (<a href="https://github.com/maxnoob" target="_blank" rel="noopener">@maxnoob</a>) · Free software under the GNU GPL v3, without warranty · <button id="bAbout">Licence</button> · <button id="bFeedback">Feedback</button></span></footer>
 
 <dialog id="dlgImport" aria-labelledby="hImp">
   <h2 id="hImp">Import mindmap</h2>
@@ -327,6 +327,7 @@ dialog h2{margin:0 0 10px;font-size:17px}
   </header>
   <div class="pane" role="tabpanel" id="pane-about" aria-labelledby="tab-about" tabindex="0">
   <p class="lead">Draw a mindmap visually and generate PlantUML code for it.</p>
+  <p class="note">Version <span data-version="plain"></span></p>
   <p>This is a visual editor for <a href="https://plantuml.com/mindmap-diagram" target="_blank" rel="noopener">PlantUML mindmaps</a>. It runs entirely in your browser.</p>
   <h3>Why it exists</h3>
   <p>This project was created for the lack of visual editors for PlantUML mindmaps. It lets you work visually and generate the code from your mindmaps. PlantUML is a widely used tool for drawing diagrams with code mostly for software development. Since its simple code, it can be easily stored and versioned. This makes it a great tool to be used in software implementation guides for specifications like FHIR and openEHR. The visualization of attributes of those specifications is often done with mindmaps.</p>
@@ -415,7 +416,7 @@ dialog h2{margin:0 0 10px;font-size:17px}
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>/*
- * mindmap-core.js — parse and generate PlantUML mindmaps.
+ * Module: PlantUML — parse and generate PlantUML mindmaps.
  *
  * Supported input (all node notations of PlantUML, also mixed):
  *   - OrgMode markers           * root / ** child / *** grandchild
@@ -694,12 +695,11 @@ dialog h2{margin:0 0 10px;font-size:17px}
   function countNodes(n) { return 1 + n.children.reduce((a, c) => a + countNodes(c), 0); }
 
   const api = { parse, generate, makeNode, strip, countNodes, licenceLines };
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else global.MindmapCore = api;
-})(typeof window !== "undefined" ? window : globalThis);
+  global.MindmapCore = api;
+})(window);
 </script>
 <script>/*
- * mindmap-mm.js — read and write FreeMind / Freeplane .mm files.
+ * Module: FreeMind — read and write FreeMind / Freeplane .mm files.
  *
  * Files from the openEHR Clinical Knowledge Manager (CKM) can be read as openEHR archetypes:
  * data type, cardinality (careflow steps: state) and units go into the node text, at-codes become
@@ -709,7 +709,7 @@ dialog h2{margin:0 0 10px;font-size:17px}
  */
 (function (global) {
   "use strict";
-  const C = typeof module !== "undefined" && module.exports ? require("./mindmap-core.js") : global.MindmapCore;
+  const C = global.MindmapCore;
 
   // ------------------------------------------------------------------ text
   const NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", deg: "\u00b0", copy: "\u00a9", reg: "\u00ae",
@@ -1053,19 +1053,18 @@ dialog h2{margin:0 0 10px;font-size:17px}
   }
 
   const api = { isMm, balance, styleOf, detectOpenEhr, importMm, exportMm, htmlToText, parseXml, decodeEntities };
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else global.MindmapMm = api;
-})(typeof window !== "undefined" ? window : globalThis);
+  global.MindmapMm = api;
+})(window);
 </script>
 <script>/*
- * mindmap-adl.js — read openEHR archetypes in ADL 1.4.
+ * Module: openEHR ADL — read openEHR archetypes in ADL 1.4.
  *
  * The map is laid out like the mindmaps of the openEHR Clinical Knowledge Manager (CKM), and its nodes
- * look like those that mindmap-mm.js makes from the CKM's .mm files. Input only: ADL is not written.
+ * look like those that the FreeMind module makes from the CKM's .mm files. Input only: ADL is not written.
  */
 (function (global) {
   "use strict";
-  const C = global.MindmapCore || require("./mindmap-core.js"), M = global.MindmapMm || require("./mindmap-mm.js");
+  const C = global.MindmapCore, M = global.MindmapMm;
 
   // ------------------------------------------------------- names for codes
   // An archetype holds only the numbers of openEHR's own terms and the UCUM codes of units. These are the names that
@@ -1430,12 +1429,11 @@ dialog h2{margin:0 0 10px;font-size:17px}
   }
 
   const api = { isAdl, languages, importAdl };
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else global.MindmapAdl = api;
-})(typeof window !== "undefined" ? window : globalThis);
+  global.MindmapAdl = api;
+})(window);
 </script>
 <script>/*
- * mindmap-xmind.js — read Xmind files (.xmind).
+ * Module: Xmind — read Xmind files (.xmind).
  *
  * An .xmind file is a ZIP archive. Current versions keep the map in content.json, XMind 8 and older in content.xml.
  * Newer files also hold a content.xml with nothing but a warning for old versions, so content.json comes first.
@@ -1611,12 +1609,13 @@ dialog h2{margin:0 0 10px;font-size:17px}
 })(window);
 </script>
 <script>/*
- * app.js — the editor itself: state, canvas, side panel, dialogs, import, export and preview.
+ * Module: Editor — the editor itself: state, canvas, side panel, dialogs, import, export and preview.
  */
 {
 "use strict";
 const C = window.MindmapCore, M = window.MindmapMm, A = window.MindmapAdl, X = window.MindmapXmind;
 const $ = (id) => document.getElementById(id);
+const VERSION = "1.1.0";               // shown in the footer and under Info; also the name of the release on GitHub
 const STORE = "planted-mindmaps/v1";
 const HGAP = 46, VGAP = 12, MAX_UNDO = 200;
 const PLANTUML_CDN = "https://cdn.jsdelivr.net/npm/@plantuml/core@1.2026.10/";
@@ -2821,6 +2820,7 @@ infoTabs.forEach((t, i) => {
   $("tab-" + t).onclick = () => showInfo(t);
   $("tab-" + t).onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); showInfo(infoTabs[(i + d + infoTabs.length) % infoTabs.length], true); } };
 });
+for (const el of document.querySelectorAll("[data-version]")) el.textContent = (el.dataset.version === "plain" ? "" : "v") + VERSION;
 $("bInfo").onclick = () => showInfo("about", true);
 $("bAbout").onclick = () => showInfo("licence", true);
 $("dlgAbout").addEventListener("click", (e) => { if (e.target === $("dlgAbout")) $("dlgAbout").close(); });   // click beside the window
