@@ -2,7 +2,7 @@
 
 A visual editor for PlantUML mindmaps that runs entirely in the browser. You can download index.html, open it with your browser and use the editor with no setup and no internet connection.
 
-- **Import** PlantUML mindmap code, a FreeMind / Freeplane `.mm` file, or an openEHR archetype as `.adl` or as the `.mm` file from the Clinical Knowledge Manager (paste it, choose a file, or drop a file on the window).
+- **Import** PlantUML mindmap code, a FreeMind / Freeplane `.mm` file, an Xmind `.xmind` file, or an openEHR archetype as `.adl` or as the `.mm` file from the Clinical Knowledge Manager (paste it, choose a file, or drop a file on the window).
 - **Edit** the map visually: add, rename, delete, collapse and drag nodes.
 - **Export** the map as PlantUML code (copy it, or save it as a `.puml` file) or as a PNG or SVG image.
 
@@ -87,6 +87,14 @@ The archetype can be in any language of the CKM.
 
 Exporting to `.mm` reverses this. The result opens in FreeMind or Freeplane; it does not change the archetype in the CKM. The editor keeps licence texts it finds in a file and never adds any.
 
+## Xmind files (.xmind)
+
+**Import** reads `.xmind` files, both from current versions of Xmind and from XMind 8 and older. If a file has several sheets, you choose one. This is input only: the editor does not write `.xmind`.
+
+Notes, web and e-mail links, labels, markers and callouts become comments. PlantUML mindmaps have no counterpart for images, relationship lines, floating topics, summaries, boundaries, and links to files or other topics, so these are left out. The editor tells you how many there were.
+
+Files protected with a password cannot be read: remove the password in Xmind first. The file is unpacked in your browser and never leaves your computer.
+
 ## Style sets
 
 The box *Style set* at the top of the side panel decides where the look of the nodes comes from:
@@ -161,6 +169,7 @@ A PNG has a white background and twice the normal resolution. Very large maps ge
 
 - `.adl` files: openEHR's own terms, such as careflow states, are named from a short built-in list that covers the archetypes in the CKM. A term that is not in it shows its number, and a unit shows its UCUM code.
 - `.mm` files: connector lines between nodes, fonts, internal node IDs and the formatting of notes are not kept.
+- `.xmind` files: colours, fonts, themes and the formatting of notes are not kept. Special content such as equations or task details is ignored without a message.
 - Style classes defined in an `!include`d file are shown with an automatic tint in the editor; the real colours appear in PlantUML.
 - Creole formatting is shown for `**bold**`, `//italic//`, `__underline__`, `--strike--` and `<b> <i> <u> <s>`; other markup is shown as plain text but kept.
 
@@ -189,4 +198,4 @@ Two things are not covered by the GPL:
 
 The editor contains no third-party code. Only *Render PNG* and *Render SVG* load some: [`@plantuml/core`](https://www.npmjs.com/package/@plantuml/core) 1.2026.10, (C) Arnaud Roques, MIT license, from cdn.jsdelivr.net.
 
-This project is not affiliated with PlantUML or the openEHR Foundation.
+This project is not affiliated with PlantUML, Xmind or the openEHR Foundation.

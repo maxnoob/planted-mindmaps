@@ -21,7 +21,7 @@
 <title>Planted Mindmaps</title>
 <script>try { const t = localStorage.getItem("planted-mindmaps/theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) { /* ignore */ }</script>
 <meta name="description" content="A visual editor for PlantUML mindmaps that runs in the browser.">
-<meta name="claude:search" content="A visual editor for PlantUML mindmaps that runs in the browser. You import PlantUML mindmap code, a FreeMind .mm file or an openEHR archetype (ADL), or start an empty map, add, edit, comment and drag nodes on a canvas, and export the result as PlantUML text, as .mm, or as a PNG or SVG image. It looks like a desktop mind-mapping app, with a toolbar, a canvas and a side panel for node properties and code.">
+<meta name="claude:search" content="A visual editor for PlantUML mindmaps that runs in the browser. You import PlantUML mindmap code, a FreeMind .mm file, an Xmind file or an openEHR archetype (ADL), or start an empty map, add, edit, comment and drag nodes on a canvas, and export the result as PlantUML text, as .mm, or as a PNG or SVG image. It looks like a desktop mind-mapping app, with a toolbar, a canvas and a side panel for node properties and code.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#14171b);--panel:light-dark(#ffffff,#1c2026);--ink:light-dark(#1d2330,#e5e9ef);--mut:light-dark(#5d6677,#9aa4b2);--line:light-dark(#dde1e7,#2e343d);--acc:#2563eb;--acc-soft:light-dark(#e0eaff,#1d2a45);--node:light-dark(#f1f1f1,#2a2f37);--node-line:light-dark(#181818,#c9ced6);--edge:light-dark(#181818,#aab2bd);--danger:#c0392b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -50,7 +50,7 @@ button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
 </style>
 <header class="bar">
   <div class="grp" style="align-items:center;flex-wrap:nowrap"><div><h1>Planted Mindmaps</h1><p class="sub">Edit PlantUML Mindmaps Visually</p></div><button id="bGithub" title="Source code, questions and ideas on GitHub" aria-label="GitHub"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor" style="display:block"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></button></div>
-  <div class="grp"><button id="bNew" title="Start an empty map">New</button><button id="bImport" class="primary" title="Read PlantUML code, a .mm file or an openEHR archetype">Import</button><button id="bExport" title="Get the map as code, as a file or as an image">Export</button></div>
+  <div class="grp"><button id="bNew" title="Start an empty map">New</button><button id="bImport" class="primary" title="Read PlantUML code, a .mm or .xmind file, or an openEHR archetype">Import</button><button id="bExport" title="Get the map as code, as a file or as an image">Export</button></div>
   <div class="grp"><button id="bUndo" title="Undo (Ctrl+Z)">Undo</button><button id="bRedo" title="Redo (Ctrl+Y)">Redo</button></div>
   <div class="grp"><button id="bChild" title="Add child (Tab)">+ Child</button><button id="bSibling" title="Add sibling (Enter)">+ Sibling</button><button id="bDelete" title="Delete node (Del)">Delete</button><button id="bFold" title="Collapse this node, or show its next level (Space)">Collapse</button></div>
   <div class="grp" id="levels" role="group" aria-label="Levels" title="Works on the selected branch. Click the background to work on the whole map."><button id="bLess" title="Hide the lowest level (Shift+↑)" aria-label="Hide the lowest level">−</button><span id="lvText" aria-live="polite"></span><button id="bMore" title="Show the next level (Shift+↓)" aria-label="Show the next level">+</button><button id="bAll" title="Show all levels">Expand all</button></div>
@@ -270,17 +270,18 @@ dialog h2{margin:0 0 10px;font-size:17px}
 
 <dialog id="dlgImport" aria-labelledby="hImp">
   <h2 id="hImp">Import mindmap</h2>
-  <p class="note" style="margin-top:0">Paste the code or choose a file: PlantUML in any mindmap notation, a FreeMind / Freeplane file (.mm), or an openEHR archetype (.adl, or .mm from the CKM). The current map is replaced; Undo brings it back.</p>
+  <p class="note" style="margin-top:0">Paste the code or choose a file: PlantUML in any mindmap notation, a FreeMind / Freeplane file (.mm), an Xmind file (.xmind), or an openEHR archetype (.adl, or .mm from the CKM). The current map is replaced; Undo brings it back.</p>
   <textarea id="impText" spellcheck="false" placeholder="@startmindmap&#10;* Root&#10;** Child&#10;@endmindmap" aria-label="Code to import"></textarea>
   <div id="mmOpts" hidden>
     <label class="row" id="adlRow" hidden>Language <select id="adlLang" style="width:auto"></select></label>
+    <label class="row" id="xmRow" hidden>Sheet <select id="xmSheet" style="width:auto;max-width:100%"></select></label>
     <label class="row" id="mmEhrRow"><input type="checkbox" id="mmEhr"> Read as openEHR archetype</label>
     <p class="note" id="mmWhy"></p>
     <label class="row" style="margin-top:6px"><input type="checkbox" id="mmComments" checked> Keep descriptions and other details as comments</label>
     <p class="note">Licence and copyright lines are always kept.</p>
   </div>
   <div class="row" style="margin-top:10px;justify-content:space-between">
-    <label><input type="file" id="impFile" accept=".puml,.plantuml,.pu,.iuml,.txt,.wsd,.mm,.adl"></label>
+    <label><input type="file" id="impFile" accept=".puml,.plantuml,.pu,.iuml,.txt,.wsd,.mm,.xmind,.adl"></label>
     <div class="row"><button id="impCancel">Cancel</button><button id="impGo" class="primary">Import</button></div>
   </div>
   <p class="note warn" id="impErr" hidden></p>
@@ -336,6 +337,7 @@ dialog h2{margin:0 0 10px;font-size:17px}
     <li><b>Edit visually:</b> add, rename, move and delete nodes, and add comments to them.</li>
     <li><b>Read and write PlantUML</b> in every mindmap notation. Lines the editor does not use, such as titles, are kept.</li>
     <li><b>Read and write FreeMind and Freeplane files</b> (<code>.mm</code>).</li>
+    <li><b>Read Xmind files</b> (<code>.xmind</code>).</li>
     <li><b>Read openEHR archetypes</b> (<code>.adl</code>).</li>
     <li><b>Keep one look:</b> a shared style file defines how nodes look, so all your maps match.</li>
     <li><b>Explore big maps</b> level by level.</li>
@@ -407,7 +409,7 @@ dialog h2{margin:0 0 10px;font-size:17px}
   <h3>Other parts</h3>
   <p><b>Standard styles</b> (<code>style/archetype-mindmap-style.iuml</code>): <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>, free to use without conditions.</p>
   <p><b>PlantUML engine:</b> <a href="https://www.npmjs.com/package/@plantuml/core" target="_blank" rel="noopener">@plantuml/core</a>, © Arnaud Roques, MIT licence. It is loaded from cdn.jsdelivr.net only when you use <i>Render PNG</i> or <i>Render SVG</i>.</p>
-  <p class="note">This project is not affiliated with PlantUML or the openEHR Foundation. Archetypes from the openEHR CKM have their own licence, which the import keeps.</p>
+  <p class="note">This project is not affiliated with PlantUML, Xmind or the openEHR Foundation. Archetypes from the openEHR CKM have their own licence, which the import keeps.</p>
   </div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1433,11 +1435,187 @@ dialog h2{margin:0 0 10px;font-size:17px}
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 <script>/*
+ * mindmap-xmind.js — read Xmind files (.xmind).
+ *
+ * An .xmind file is a ZIP archive. Current versions keep the map in content.json, XMind 8 and older in content.xml.
+ * Newer files also hold a content.xml with nothing but a warning for old versions, so content.json comes first.
+ * Notes, links, labels, markers and callouts become comments. What a PlantUML mindmap cannot show is left out and
+ * counted. Input only: .xmind is not written. Unpacking uses the browser's own decompression.
+ */
+(function (global) {
+  "use strict";
+  const C = global.MindmapCore, M = global.MindmapMm;
+  const MAX_BYTES = 50 * 1024 * 1024;    // unpacked, for the map itself without images; protects against ZIP bombs
+  const MAX_DEPTH = 500;
+
+  const arr = (v) => (Array.isArray(v) ? v.filter(x => x && typeof x === "object") : []);
+  const str = (v) => (typeof v === "string" ? v : "");
+  const clean = (v) => str(v).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[ \t\u00a0]+$/gm, "").trim();
+
+  // ------------------------------------------------------------------- ZIP
+  const isZip = (b) => b.length > 3 && b[0] === 0x50 && b[1] === 0x4b && (b[2] === 3 || b[2] === 5);
+  // the list at the end of the archive: unlike the headers in front of the files, it always holds the sizes
+  function zipEntries(b) {
+    const v = new DataView(b.buffer, b.byteOffset, b.byteLength), all = new Map();
+    let e = b.length - 22;
+    while (e >= 0 && e > b.length - 65558 && v.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0 || v.getUint32(e, true) !== 0x06054b50) throw new Error("The ZIP archive is damaged or incomplete.");
+    let p = v.getUint32(e + 16, true);
+    for (let i = v.getUint16(e + 10, true); i > 0; i--) {
+      if (v.getUint32(p, true) !== 0x02014b50) throw new Error("The ZIP archive is damaged.");
+      const len = v.getUint16(p + 28, true);
+      all.set(new TextDecoder().decode(b.subarray(p + 46, p + 46 + len)),
+        { locked: !!(v.getUint16(p + 8, true) & 1), method: v.getUint16(p + 10, true), size: v.getUint32(p + 20, true), at: v.getUint32(p + 42, true) });
+      p += 46 + len + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    }
+    return all;
+  }
+  async function unpack(b, f) {
+    const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (v.getUint32(f.at, true) !== 0x04034b50) throw new Error("The ZIP archive is damaged.");
+    const from = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true), raw = b.subarray(from, from + f.size);
+    if (raw.length < f.size) throw new Error("The ZIP archive is incomplete.");
+    if (f.method !== 0 && f.method !== 8) throw new Error("The ZIP archive uses a compression that is not supported.");
+    if (f.method === 8 && typeof DecompressionStream === "undefined") throw new Error("This browser is too old to unpack .xmind files. Please update it.");
+    let stream = new Blob([raw]).stream();
+    if (f.method === 8) stream = stream.pipeThrough(new DecompressionStream("deflate-raw"));
+    const reader = stream.getReader(), dec = new TextDecoder();
+    let out = "", size = 0;
+    for (;;) {
+      let r;
+      try { r = await reader.read(); } catch (e) { throw new Error("The ZIP archive is damaged."); }
+      if (r.done) return out + dec.decode();
+      size += r.value.length;
+      if (size > MAX_BYTES) { reader.cancel().catch(() => {}); throw new Error("The map in this file is too large."); }
+      out += dec.decode(r.value, { stream: true });
+    }
+  }
+  /** The map inside an .xmind file as text: JSON, or XML from XMind 8 and older. */
+  async function readFile(bytes) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (!isZip(b)) throw new Error("This is not an Xmind file.");
+    let all;
+    try { all = zipEntries(b); } catch (e) { throw e instanceof RangeError ? new Error("The ZIP archive is damaged.") : e; }
+    const f = all.get("content.json") || all.get("content.xml");
+    if (!f) throw new Error("This is not an Xmind file: it contains no map.");
+    for (const name of ["manifest.json", "META-INF/manifest.xml"]) {
+      const m = all.get(name);
+      if (f.locked || (m && /encryption-data/.test(await unpack(b, m).catch(() => "")))) throw new Error("This file is protected with a password. Remove the password in Xmind, then import it again.");
+    }
+    const text = (await unpack(b, f).catch((e) => { throw e instanceof RangeError ? new Error("The ZIP archive is damaged.") : e; })).replace(/^\uFEFF/, "");
+    if (!all.has("content.json")) return text;
+    let sheets;
+    try { sheets = JSON.parse(text); } catch (e) { throw new Error("The map in this file is damaged."); }
+    for (const s of arr(sheets)) delete s.theme;   // long and not used
+    if (!arr(sheets).some(s => s.rootTopic)) throw new Error("This Xmind file contains no map.");
+    try { return JSON.stringify(sheets, null, 1); } catch (e) { throw new Error(`The map has more than ${MAX_DEPTH} levels.`); }
+  }
+
+  // ---------------------------------------------------------------- reading
+  const isXml = (src) => /^\s*(?:<\?xml[^>]*>\s*)?(?:<\!--[\s\S]*?--\>\s*)*<xmap-content[\s>]/.test(src);
+  const isXmind = (src) => isXml(src) || (/^\s*\[\s*\{/.test(src) && src.includes('"rootTopic"'));
+
+  // content.xml in the shape of content.json
+  function fromXml(src) {
+    const d = new DOMParser().parseFromString(src, "application/xml");
+    if (d.getElementsByTagName("parsererror").length) throw new Error("The map in this file is damaged.");
+    const kids = (el, name) => (el ? [...el.children].filter(k => k.localName === name) : []), kid = (el, name) => kids(el, name)[0];
+    const text = (el) => (el ? el.textContent : ""), attr = (el, name) => { const a = [...el.attributes].find(x => x.localName === name); return a ? a.value : ""; };
+    function topic(el, depth) {
+      if (depth > MAX_DEPTH) throw new Error(`The map has more than ${MAX_DEPTH} levels.`);
+      const t = { title: text(kid(el, "title")), href: attr(el, "href"), branch: attr(el, "branch"), structureClass: attr(el, "structure-class"), children: {} };
+      const notes = kid(el, "notes");
+      if (notes) t.notes = { plain: { content: text(kid(notes, "plain")) || kids(kid(notes, "html"), "p").map(text).join("\n") } };
+      t.labels = kids(kid(el, "labels"), "label").map(text);
+      t.markers = kids(kid(el, "marker-refs"), "marker-ref").map(m => ({ markerId: attr(m, "marker-id") }));
+      if (kid(el, "img")) t.image = {};
+      t.boundaries = kids(kid(el, "boundaries"), "boundary").map(() => ({}));
+      t.extensions = kids(kid(el, "extensions"), "extension").map(x => ({ content: [...(kid(x, "content") || x).children].map(c => ({ name: c.localName, content: text(c) })) }));
+      for (const g of kids(kid(el, "children"), "topics")) {
+        const type = attr(g, "type") || "attached";
+        t.children[type] = [...(t.children[type] || []), ...kids(g, "topic").map(c => topic(c, depth + 1))];
+      }
+      return t;
+    }
+    return kids(d.documentElement, "sheet").map(s => ({ title: text(kid(s, "title")), rootTopic: kid(s, "topic") && topic(kid(s, "topic"), 0),
+      relationships: kids(kid(s, "relationships"), "relationship").map(() => ({})) }));
+  }
+  function read(src) {
+    let all;
+    if (isXml(src)) all = fromXml(src);
+    else try { all = JSON.parse(src); } catch (e) { throw new Error("The map in this file is damaged."); }
+    all = arr(all).filter(s => s.rootTopic && typeof s.rootTopic === "object");
+    if (!all.length) throw new Error("This Xmind file contains no map.");
+    return all;
+  }
+  const names = (all) => all.map((s, i) => clean(s.title).replace(/\n/g, " ") || "Sheet " + (i + 1));
+  /** The names of the sheets in the file, in order. */
+  const sheets = (src) => names(read(src));
+
+  const LINK = /^(?:https?|mailto):/i;
+  const many = (k, one, more) => (k ? [`${k} ${k === 1 ? one : more || one + "s"}`] : []);
+
+  function importXmind(src, opts) {
+    const o = Object.assign({ sheet: 0, comments: true }, opts || {});
+    const sheet = read(src)[o.sheet];
+    if (!sheet) throw new Error("This sheet does not exist.");
+    const left = { images: 0, links: 0, floating: 0, summaries: 0, boundaries: 0 };
+    const size = (t) => { let k = 0; const todo = [t]; while (todo.length) { const x = todo.pop(); k++; for (const g of Object.values(x.children || {})) todo.push(...arr(g)); } return k; };
+    const sum = (list) => arr(list).reduce((a, t) => a + size(t), 0);
+
+    function conv(t, depth) {
+      if (depth > MAX_DEPTH) throw new Error(`The map has more than ${MAX_DEPTH} levels.`);
+      const n = C.makeNode(clean(t.title)), kids = t.children || {}, notes = t.notes || {}, extra = [];
+      n.collapsed = t.branch === "folded";
+      const note = clean(notes.plain && notes.plain.content) || M.htmlToText(str(notes.realHTML && notes.realHTML.content), false);
+      const href = str(t.href).trim();
+      if (LINK.test(href)) extra.push("Link: " + href); else if (href) left.links++;
+      const labels = (Array.isArray(t.labels) ? t.labels : []).map(clean).filter(Boolean);
+      if (labels.length) extra.push("Labels: " + labels.join(", "));
+      for (const m of arr(t.markers)) if (str(m.markerId)) extra.push("Marker: " + m.markerId);
+      for (const c of arr(kids.callout)) {
+        if (clean(c.title)) extra.push("Callout: " + clean(c.title));
+        const below = size(c) - 1; if (below) left.floating += below;
+      }
+      n.comment = [note, extra.join("\n")].filter(Boolean).join("\n\n");
+      if (t.image) left.images++;
+      left.floating += sum(kids.detached); left.summaries += sum(kids.summary); left.boundaries += arr(t.boundaries).length;
+      n.children = arr(kids.attached).map(c => conv(c, depth + 1));
+      if (!n.children.length) n.collapsed = false;
+      return n;
+    }
+    const top = sheet.rootTopic, root = conv(top, 0);
+    root.collapsed = false;
+    setSides(root, top);
+    if (!o.comments) (function w(n) { n.comment = C.licenceLines(n.comment); n.children.forEach(w); })(root);
+
+    const out = [...many(left.images, "image"), ...many(arr(sheet.relationships).length, "relationship line"), ...many(left.floating, "floating topic"),
+      ...many(left.summaries, "summary topic"), ...many(left.boundaries, "boundary", "boundaries"), ...many(left.links, "link to a file or another topic", "links to files or other topics")];
+    return { root, header: [], footer: [], syntax: "indented", warnings: out.length ? ["Left out: " + out.join(", ") + "."] : [] };
+  }
+  // Xmind maps put the first branches on the right and the others on the left. Only some files say how many.
+  function setSides(root, top) {
+    const kind = str(top.structureClass), all = root.children;
+    if (/\.logic\.(right|left)$/.test(kind)) { all.forEach(c => { c.side = kind.endsWith("left") ? "left" : "right"; }); return; }
+    const given = arr(top.extensions).flatMap(x => arr(x.content)).find(c => c.name === "right-number");
+    let right = given ? parseInt(given.content, 10) : NaN;
+    if (!(right >= 0)) {
+      const leaves = (n) => Math.max(1, n.children.reduce((a, c) => a + leaves(c), 0)), half = leaves(root) / 2;
+      let k = 0; right = 0;
+      while (right < all.length && k < half) k += leaves(all[right++]);
+    }
+    all.forEach((c, i) => { c.side = i < right ? "right" : "left"; });
+  }
+
+  global.MindmapXmind = { isZip, isXmind, readFile, sheets, importXmind };
+})(window);
+</script>
+<script>/*
  * app.js — the editor itself: state, canvas, side panel, dialogs, import, export and preview.
  */
 {
 "use strict";
-const C = window.MindmapCore, M = window.MindmapMm, A = window.MindmapAdl;
+const C = window.MindmapCore, M = window.MindmapMm, A = window.MindmapAdl, X = window.MindmapXmind;
 const $ = (id) => document.getElementById(id);
 const STORE = "planted-mindmaps/v1";
 const HGAP = 46, VGAP = 12, MAX_UNDO = 200;
@@ -2213,15 +2391,15 @@ function exportCode() {
   markClean(); refreshPanel();
   return code;
 }
-// options for .mm and .adl files appear as soon as the text is one
+// options for .mm, .xmind and .adl files appear as soon as the text is one
 let mmSeen = "";
 const langNames = (() => { try { return new Intl.DisplayNames(["en"], { type: "language" }); } catch (e) { return null; } })();
 function langName(code) { try { return (langNames && langNames.of(code)) || code; } catch (e) { return code; } }
 const showImpErr = (text) => { $("impErr").textContent = text; $("impErr").hidden = !text; };
 function checkMm() {
-  const src = $("impText").value, adl = A.isAdl(src), mm = !adl && M.isMm(src);
-  $("mmOpts").hidden = !mm && !adl; $("adlRow").hidden = !adl; $("mmEhrRow").hidden = adl;
-  if (!mm && !adl) { mmSeen = ""; return; }
+  const src = $("impText").value, adl = A.isAdl(src), xm = !adl && X.isXmind(src), mm = !adl && !xm && M.isMm(src);
+  $("mmOpts").hidden = !mm && !adl && !xm; $("adlRow").hidden = !adl; $("mmEhrRow").hidden = !mm; if (!xm) $("xmRow").hidden = true;
+  if (!mm && !adl && !xm) { mmSeen = ""; return; }
   if (src === mmSeen) return;
   mmSeen = src;
   if (adl) {   // one ADL file holds all translations
@@ -2231,6 +2409,16 @@ function checkMm() {
       for (const l of all) $("adlLang").add(new Option(langName(l) + (l === all[0] && all.length > 1 ? " (original)" : ""), l));
       $("adlLang").value = all.includes("en") ? "en" : all[0];
       $("mmWhy").textContent = `Detected: openEHR archetype (ADL) in ${all.length} language${all.length === 1 ? "" : "s"}.`;
+    } catch (e) { $("mmOpts").hidden = true; showImpErr(e.message); }
+    return;
+  }
+  if (xm) {   // a file can hold several maps, called sheets
+    showImpErr(""); $("xmSheet").textContent = "";
+    try {
+      const all = X.sheets(src);
+      all.forEach((name, i) => $("xmSheet").add(new Option(name, i)));
+      $("xmRow").hidden = all.length < 2;
+      $("mmWhy").textContent = "Detected: Xmind file" + (all.length > 1 ? ` with ${all.length} sheets. Choose the one to import.` : ".");
     } catch (e) { $("mmOpts").hidden = true; showImpErr(e.message); }
     return;
   }
@@ -2261,10 +2449,12 @@ function openImport() {
   $("dlgImport").showModal(); $("impText").focus();
 }
 function doImport() {
-  const src = $("impText").value, adl = A.isAdl(src), mm = !adl && M.isMm(src);
-  if (!mm && !adl && !/^\s*(\*|\+|-|#)/m.test(src)) { $("impErr").textContent = "No mindmap nodes found. Lines must start with *, +, − or #."; $("impErr").hidden = false; return; }
+  const src = $("impText").value, adl = A.isAdl(src), xm = !adl && X.isXmind(src), mm = !adl && !xm && M.isMm(src);
+  if (!src.trim() && !$("impErr").hidden) return;   // the chosen file could not be read: keep saying why
+  if (!mm && !adl && !xm && !/^\s*(\*|\+|-|#)/m.test(src)) { $("impErr").textContent = "No mindmap nodes found. Lines must start with *, +, − or #."; $("impErr").hidden = false; return; }
   let p;
   if (adl) { try { p = A.importAdl(src, { language: $("adlLang").value, comments: $("mmComments").checked }); } catch (e) { showImpErr("The archetype could not be read. " + e.message); return; } }
+  else if (xm) { try { p = X.importXmind(src, { sheet: +$("xmSheet").value, comments: $("mmComments").checked }); } catch (e) { showImpErr("The Xmind file could not be read. " + e.message); return; } }
   else p = mm ? M.importMm(src, { openEhr: $("mmEhr").checked, comments: $("mmComments").checked }) : C.parse(src);
   if (!p) { $("impErr").textContent = "This .mm file contains no nodes."; $("impErr").hidden = false; return; }
   const reduced = reduceToOneStyle(p.root);
@@ -2720,12 +2910,25 @@ secs.forEach((d) => d.addEventListener("toggle", () => {
 // import dialog, and files dropped on the window
 $("impGo").onclick = doImport;
 $("impCancel").onclick = () => $("dlgImport").close();
-$("impFile").onchange = async (e) => { const f = e.target.files[0]; if (f) { $("impText").value = await f.text(); showImpErr(""); checkMm(); } };
+// the content of a file as text; an .xmind file is unpacked first
+async function readImport(f) {
+  const xm = /\.xmind$/i.test(f.name) || X.isZip(new Uint8Array(await f.slice(0, 4).arrayBuffer()));
+  return xm ? X.readFile(await f.arrayBuffer()) : f.text();
+}
+$("impFile").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  let text = "", err = "";
+  try { text = await readImport(f); } catch (x) { err = x.message; }
+  $("impText").value = text; showImpErr(""); checkMm(); if (err) showImpErr(err);
+};
 $("impText").addEventListener("input", () => { showImpErr(""); checkMm(); });
 document.addEventListener("dragover", (e) => { if (e.dataTransfer?.types?.includes("Files")) e.preventDefault(); });
 document.addEventListener("drop", async (e) => {
   const f = e.dataTransfer?.files?.[0]; if (!f) return;
-  e.preventDefault(); $("impText").value = await f.text(); askImport();
+  e.preventDefault();
+  let text;
+  try { text = await readImport(f); } catch (x) { if ($("dlgImport").open) showImpErr(x.message); else toast(x.message, 6000); return; }
+  $("impText").value = text; askImport();
 });
 
 // side panel fields. A node has either an own colour or a style: choosing one replaces the other.
